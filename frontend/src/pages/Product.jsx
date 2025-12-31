@@ -1,0 +1,194 @@
+// src/pages/Product.jsx
+import React, { useContext, useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
+import { ShopContext } from "../context/ShopContext";
+import { assets } from "../assets/frontend_assets/assets";
+import RelatedProducts from "../components/RelatedProducts";
+import { toast } from "react-toastify";
+import axios from "axios";
+
+const Product = () => {
+  const { productId } = useParams();
+  const { currency, addToCart, backendUrl } = useContext(ShopContext);
+
+  const [product, setProduct] = useState(null);
+  const [selectedImage, setSelectedImage] = useState("");
+  const [selectedSize, setSelectedSize] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  // Fetch product based on id
+  useEffect(() => {
+    const fetchProduct = async () => {
+      try {
+        setLoading(true);
+        const response = await axios.post(backendUrl + '/api/product/single', { productId });
+        if (response.data.success) {
+          setProduct(response.data.product);
+          setSelectedImage(Array.isArray(response.data.product.images) && response.data.product.images.length > 0 ? response.data.product.images[0] : "");
+          setSelectedSize("");
+          window.scrollTo(0, 0);
+        } else {
+          toast.error(response.data.message);
+        }
+      } catch (error) {
+        console.log("Error fetching product:", error);
+        toast.error("Failed to fetch product");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (productId) {
+      fetchProduct();
+    }
+  }, [productId, backendUrl]);
+
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><h1 className="text-4xl font-bold text-blue-500">Loading...</h1></div>;
+  if (!product) return <div className="min-h-screen flex items-center justify-center"><h1 className="text-4xl font-bold text-red-500">Product not found</h1></div>;
+
+  // ---------------- ADD TO CART HANDLER ----------------
+  const handleAddToCart = () => {
+    if (!selectedSize) {
+      toast.error("Please select a size!", {
+        position: "top-center",
+        autoClose: 1500,
+      });
+      return;
+    }
+
+    addToCart(product._id, selectedSize);
+
+    toast.success("Added to Cart!", {
+      position: "top-center",
+      autoClose: 1200,
+    });
+  };
+
+  return (
+    <div className="px-4 sm:px-8 lg:px-16 py-10 space-y-12">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+
+        {/* ---------------- LEFT SIDE IMAGES ---------------- */}
+        <div>
+          <div className="rounded-xl overflow-hidden shadow-md">
+            <img
+              src={selectedImage || assets.p_img1}
+              alt={product.name}
+              className="w-full h-[500px] object-cover rounded-xl"
+            />
+          </div>
+
+          {/* Thumbnails */}
+          <div className="flex gap-3 mt-4 overflow-x-auto py-2 scrollbar-thin scrollbar-thumb-rose-600 scrollbar-track-gray-200">
+            {Array.isArray(product.images) ? product.images.map((img, idx) => (
+              <img
+                key={idx}
+                src={img}
+                alt={`thumb-${idx}`}
+                className={`w-24 h-24 object-cover rounded-lg cursor-pointer border-2 transition ${
+                  selectedImage === img
+                    ? "border-rose-600 shadow-md"
+                    : "border-gray-200"
+                }`}
+                onClick={() => setSelectedImage(img)}
+              />
+            )) : null}
+          </div>
+        </div>
+
+        {/* ---------------- RIGHT SIDE DETAILS ---------------- */}
+        <div className="space-y-6">
+          {/* Product Name */}
+          <h1 className="text-2xl font-bold text-gray-800">{product.name}</h1>
+
+          {/* Rating */}
+          <div className="flex items-center gap-2">
+            {[1, 2, 3, 4].map((i) => (
+              <img key={i} src={assets.star_icon} alt="star" className="w-5" />
+            ))}
+            <img src={assets.star_dull_icon} alt="star" className="w-5" />
+            <span className="text-sm text-gray-600">(122 reviews)</span>
+          </div>
+
+          {/* Price */}
+          <p className="text-2xl font-bold text-gray-900">
+            {currency} <span className="text-rose-600">{product.price}</span>
+          </p>
+
+          {/* Description */}
+          <p className="text-gray-700 leading-relaxed">{product.description}</p>
+
+          {/* Sizes */}
+          <div>
+            <h4 className="font-semibold text-gray-700 mb-2">Sizes</h4>
+            <div className="flex gap-2">
+              {Array.isArray(product.sizes) ? product.sizes.map((size) => (
+                <button
+                  key={size}
+                  onClick={() => setSelectedSize(size)}
+                  className={`px-3 py-1 border rounded-md transition hover:bg-rose-100 hover:border-rose-600 ${
+                    selectedSize === size
+                      ? "bg-rose-100 border-rose-600"
+                      : "border-gray-300"
+                  }`}
+                >
+                  {size}
+                </button>
+              )) : null}
+            </div>
+          </div>
+
+          {/* Add to Cart */}
+          <button
+            onClick={handleAddToCart}
+            className="w-full bg-rose-600 text-white py-3 rounded-xl font-medium shadow-md hover:bg-rose-700 transition"
+          >
+            Add to Cart
+          </button>
+
+          {/* Features */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 text-gray-700 text-sm">
+            <div className="flex flex-col items-center justify-center p-3 border rounded-lg shadow-sm hover:shadow-md transition">
+              <img src={assets.exchange_icon} alt="" className="w-6 mb-1" />
+              <span className="text-center font-medium">100% Original Product</span>
+            </div>
+            <div className="flex flex-col items-center justify-center p-3 border rounded-lg shadow-sm hover:shadow-md transition">
+              <img src={assets.support_img} alt="" className="w-6 mb-1" />
+              <span className="text-center font-medium">Cash on Delivery</span>
+            </div>
+            <div className="flex flex-col items-center justify-center p-3 border rounded-lg shadow-sm hover:shadow-md transition">
+              <img src={assets.quality_icon} alt="" className="w-6 mb-1" />
+              <span className="text-center font-medium">Easy 7-Day Return</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ---------------- DESCRIPTION & REVIEWS ---------------- */}
+      <div className="space-y-6 bg-gray-50 p-6 rounded-xl shadow-sm">
+        <h2 className="text-xl font-semibold text-gray-800">Product Description</h2>
+        <p className="text-gray-700 leading-relaxed">
+          Our eCommerce platform offers premium quality products with a focus on comfort,
+          style, and durability.
+        </p>
+        <p className="text-gray-700 leading-relaxed">
+          Hassle-free shopping, secure payments, and dedicated support.
+        </p>
+
+        <h2 className="text-xl font-semibold text-gray-800 mt-6">Customer Reviews</h2>
+        <p className="text-gray-700 leading-relaxed">
+          (Sample reviews will be added later)
+        </p>
+      </div>
+
+      {/* ---------------- RELATED PRODUCTS ---------------- */}
+      <RelatedProducts
+        category={product.category}
+        subCategory={product.subCategory}
+        currentProductId={product._id}
+      />
+    </div>
+  );
+};
+
+export default Product;

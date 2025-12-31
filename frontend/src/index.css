@@ -1,0 +1,47 @@
+/* Import Google Fonts - Add at the very top of your CSS file */
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Prata&display=swap');
+
+
+@import "tailwindcss";
+/* Active NavLink Styling */
+a.active hr {
+  display: block !important;
+}
+
+a.active p {
+  color: #e11d48;
+  font-weight: 600;
+}
+/* Apply Outfit font globally */
+* {
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Prata font class for headings */
+.prata-regular {
+  font-family: 'Prata', serif;
+  font-weight: 400;
+}
+
+/* Mobile Active Link Style */
+@media (max-width: 640px) {
+  a.active {
+    background-color: #e11d48;  /* rose-600 */
+    color: white;
+    padding: 8px 12px;
+    border-radius: 6px;
+  }
+}
+
+/* index.css */
+.scrollbar-thin::-webkit-scrollbar {
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: #f3f3f3;
+  border-radius: 10px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background-color: #ec4899; /* rose-600 */
+  border-radius: 10px;
+}
