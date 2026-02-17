@@ -4,8 +4,10 @@ import { ShopContext } from "../context/ShopContext";
 import { useNavigate } from "react-router-dom";
 import { assets } from "../assets/frontend_assets/assets";
 
+import { semanticSearch } from '../utils/aiSearch';
+
 const SearchBar = () => {
-  const { search, setSearch, setShowSearch } = useContext(ShopContext);
+  const { search, setSearch, setShowSearch, setSearchResultIds, setIsSearchLoading } = useContext(ShopContext);
   const navigate = useNavigate();
   const barRef = useRef();
 
@@ -20,13 +22,33 @@ const SearchBar = () => {
     return () => document.removeEventListener("mousedown", handler);
   }, [setShowSearch]);
 
+  // Handle input change
+  const handleInput = (e) => {
+    setSearch(e.target.value);
+    setSearchResultIds(null); // Reset AI search on typing
+  };
+
   // Handle submit on Enter
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
     if (search.trim().length > 0) {
-      navigate(`/collection?search=${search.trim()}`);
+      setShowSearch(false);
+      navigate('/collection');
+
+      setIsSearchLoading(true);
+      const result = await semanticSearch(search.trim());
+      console.log("AI Search Result:", result); // Debug
+
+      if (result.success && result.products) {
+        const ids = result.products.map(p => p._id);
+        setSearchResultIds(ids);
+      } else {
+        console.log("Fallback to text search");
+        setSearchResultIds(null);
+      }
+      setIsSearchLoading(false);
     }
-    setShowSearch(false);
   };
 
   return (
@@ -45,13 +67,13 @@ const SearchBar = () => {
         />
 
         {/* Input Field */}
-            <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                autoFocus
-                placeholder="Search products..."
-                className="w-full text-gray-700 placeholder-gray-400 text-sm outline-none
+        <input
+          type="text"
+          value={search}
+          onChange={handleInput}
+          autoFocus
+          placeholder="Search products..."
+          className="w-full text-gray-700 placeholder-gray-400 text-sm outline-none
                             focus:border-rose-500 focus:ring-rose-500 focus:ring-[0.5px] 
                             rounded-lg px-3 py-2 transition"
         />

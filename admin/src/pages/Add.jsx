@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import axios from 'axios'
 import { assets } from '../assets/assets'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
 import { toast } from 'react-toastify'
 
 const Add = ({ token }) => {

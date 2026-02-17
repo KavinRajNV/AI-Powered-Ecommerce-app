@@ -11,7 +11,11 @@ const ShopContextProvider = (props) => {
   const [search, setSearch] = useState("");
   const [showSearch, setShowSearch] = useState(false);
   const [products, setProducts] = useState([]);
-  
+
+  // AI Search States
+  const [searchResultIds, setSearchResultIds] = useState(null);
+  const [isSearchLoading, setIsSearchLoading] = useState(false);
+
   // ---------------- TOKEN STATE (persisted in localStorage) ----------------
   const [token, setToken] = useState(() => {
     return localStorage.getItem('authToken') || '';
@@ -57,7 +61,7 @@ const ShopContextProvider = (props) => {
   // Fetch cart from backend
   const fetchCartFromBackend = useCallback(async () => {
     if (!token) return;
-    
+
     try {
       setIsCartLoading(true);
       const response = await axios.post(
@@ -88,7 +92,7 @@ const ShopContextProvider = (props) => {
 
     try {
       const backendCart = convertFrontendToBackendCart(newCartItems);
-      
+
       // Sync each item to backend
       for (const [itemId, sizes] of Object.entries(backendCart)) {
         for (const [size, quantity] of Object.entries(sizes)) {
@@ -207,7 +211,8 @@ const ShopContextProvider = (props) => {
       const response = await axios.get(backendUrl + '/api/product/list');
       if (response.data.success) {
         setProducts(response.data.products);
-      }else{
+        console.log("Products fetched:", response.data.products.length);
+      } else {
         toast.error(response.data.message);
       }
     } catch (error) {
@@ -227,6 +232,10 @@ const ShopContextProvider = (props) => {
     setSearch,
     showSearch,
     setShowSearch,
+    searchResultIds,
+    setSearchResultIds,
+    isSearchLoading,
+    setIsSearchLoading,
 
     // Cart
     cartItems,

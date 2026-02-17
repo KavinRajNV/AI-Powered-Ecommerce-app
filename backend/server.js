@@ -7,6 +7,7 @@ import userRouter from './routes/userRoute.js'
 import productRouter from './routes/productRoutes.js'
 import cartRouter from './routes/cartRoute.js'
 import orderRouter from './routes/orderRoute.js'
+import aiRouter from './routes/aiRoutes.js'
 
 //App config
 const app = express()
@@ -23,10 +24,11 @@ app.use('/api/user', userRouter);
 app.use('/api/product', productRouter);
 app.use('/api/cart', cartRouter);
 app.use('/api/order', orderRouter);
+app.use('/api/ai', aiRouter);
 
 
-app.get('/',(req,res) => {
+app.get('/', (req, res) => {
     res.send("API Working")
 })
 
-app.listen(port, ()=> console.log("Server started on PORT : " + port))
+app.listen(port, () => console.log("Server started on PORT : " + port))

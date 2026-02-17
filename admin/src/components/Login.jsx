@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
+import { backendUrl } from '../config'
 
 const Login = ({ setToken }) => {
 
@@ -8,7 +9,7 @@ const Login = ({ setToken }) => {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
 
-  const backendUrl = import.meta.env.VITE_BACKEND_URL
+
 
   const onSubmitHandler = async (e) => {
     e.preventDefault()

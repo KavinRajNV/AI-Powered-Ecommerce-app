@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { assets } from '../assets/assets'
-import { backendUrl, currency } from '../App'
+import { backendUrl, currency } from '../config'
 
 const Orders = ({ token }) => {
   const [orders, setOrders] = useState([])

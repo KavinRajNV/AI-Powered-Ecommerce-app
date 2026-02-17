@@ -10,9 +10,9 @@ import Add from './pages/Add'
 import List from './pages/List'
 import Orders from './pages/Orders'
 import Edit from './pages/Edit'
+import BulkUpload from './pages/BulkUpload'
 
-export const backendUrl = import.meta.env.VITE_BACKEND_URL
-export const currency = '₹'
+import { backendUrl, currency } from './config'
 
 const App = () => {
 
@@ -30,22 +30,23 @@ const App = () => {
     token === ''
       ? <Login setToken={setToken} />
       : <div className="bg-gray-50 min-h-screen">
-          <ToastContainer position="top-center" autoClose={1500} />
-          <Navbar setToken={setToken} />
-          <hr className="border-gray-200" />
-          <div className="flex w-full">
-            <Sidebar />
-            <div className="flex-1 px-6 py-8">
-              <Routes>
-                <Route path="/" element={<Add token={token} />} />
-                <Route path="/add" element={<Add token={token} />} />
-                <Route path="/list" element={<List token={token} />} />
-                <Route path="/orders" element={<Orders token={token} />} />
-                <Route path="/edit/:id" element={<Edit token={token} />} />
-              </Routes>
-            </div>
+        <ToastContainer position="top-center" autoClose={1500} />
+        <Navbar setToken={setToken} />
+        <hr className="border-gray-200" />
+        <div className="flex w-full">
+          <Sidebar />
+          <div className="flex-1 px-6 py-8">
+            <Routes>
+              <Route path="/" element={<Add token={token} />} />
+              <Route path="/add" element={<Add token={token} />} />
+              <Route path="/list" element={<List token={token} />} />
+              <Route path="/orders" element={<Orders token={token} />} />
+              <Route path="/edit/:id" element={<Edit token={token} />} />
+              <Route path="/bulk-upload" element={<BulkUpload token={token} />} />
+            </Routes>
           </div>
         </div>
+      </div>
   )
 }
 

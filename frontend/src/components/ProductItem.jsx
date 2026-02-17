@@ -6,17 +6,23 @@ const ProductItem = ({ id, image, name, price }) => {
   const { currency } = useContext(ShopContext);
 
   return (
-    <Link 
-      to={`/product/${id}`} 
+    <Link
+      to={`/product/${id}`}
       className="group cursor-pointer block"
     >
       <div className="overflow-hidden group">
-  <img
-    className="w-full h-72 object-cover transform transition-transform duration-500 ease-in-out group-hover:scale-110"
-    src={image[0]}
-    alt=""
-  />
-</div>
+        {image && image.length > 0 && image[0] ? (
+          <img
+            className="w-full h-72 object-cover transform transition-transform duration-500 ease-in-out group-hover:scale-110"
+            src={image[0]}
+            alt={name}
+          />
+        ) : (
+          <div className="w-full h-72 flex items-center justify-center bg-gray-100 text-gray-500">
+            <span className="text-center px-4 text-sm font-medium">{name}</span>
+          </div>
+        )}
+      </div>
 
 
 

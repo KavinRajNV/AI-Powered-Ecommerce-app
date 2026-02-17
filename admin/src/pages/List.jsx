@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { toast } from 'react-toastify'
 import { assets } from '../assets/assets'
-import { backendUrl, currency } from '../App'
+import { backendUrl, currency } from '../config'
 
 const List = ({ token }) => {
   const navigate = useNavigate()

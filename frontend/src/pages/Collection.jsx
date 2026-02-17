@@ -6,7 +6,7 @@ import SearchBar from "../components/SearchBar";
 import { useLocation } from "react-router-dom";
 
 const Collection = () => {
-  const { products, showSearch, setShowSearch, search } = useContext(ShopContext);
+  const { products, showSearch, setShowSearch, search, searchResultIds, isSearchLoading } = useContext(ShopContext);
   const location = useLocation();
 
   // Open popup search when coming from Navbar
@@ -42,6 +42,22 @@ const Collection = () => {
     );
   };
 
+  // LOAD MORE STATE
+  const [visibleCount, setVisibleCount] = useState(20);
+
+  // LOGIC TO RESET VISIBLE COUNT ON FILTER CHANGE
+  useEffect(() => {
+    setVisibleCount(20);
+  }, [categoryFilters, typeFilters, sortOption, search, products]);
+
+  const handleLoadMore = () => {
+    setVisibleCount((prev) => prev + 20);
+    // Optional: Smooth scroll slightly down
+    setTimeout(() => {
+      window.scrollBy({ top: 200, behavior: 'smooth' });
+    }, 100);
+  };
+
   // FILTER + SORT LOGIC
   useEffect(() => {
     let list = [...products];
@@ -56,21 +72,35 @@ const Collection = () => {
       list = list.filter((item) => typeFilters.includes(item.subCategory));
     }
 
-    // SEARCH FILTER (case-insensitive match with product name)
-    if (search.trim().length > 0) {
+    // SEARCH FILTER (AI or Text)
+    if (searchResultIds && searchResultIds.length > 0) {
+      // AI Search: Keep only products returned by API
+      list = list.filter(item => searchResultIds.includes(item._id));
+
+      // Optional: Preserve order from API (if list filter changes order)
+      // Sorting by index in searchResultIds
+      list.sort((a, b) => {
+        return searchResultIds.indexOf(a._id) - searchResultIds.indexOf(b._id);
+      });
+
+    } else if (search.trim().length > 0) {
+      // Text Fallback
       const query = search.trim().toLowerCase();
       list = list.filter((item) => item.name.toLowerCase().includes(query));
     }
 
-    // SORTING
-    if (sortOption === "low-high") {
-      list.sort((a, b) => a.price - b.price);
-    } else if (sortOption === "high-low") {
-      list.sort((a, b) => b.price - a.price);
+    // SORTING (Only applying if not Default sort, or if we want to override AI sort)
+    // If AI search is active and sort is default, we might want to keep AI relevance
+    if (sortOption !== "default") {
+      if (sortOption === "low-high") {
+        list.sort((a, b) => a.price - b.price);
+      } else if (sortOption === "high-low") {
+        list.sort((a, b) => b.price - a.price);
+      }
     }
 
     setFilteredProducts(list);
-  }, [products, categoryFilters, typeFilters, sortOption, search]);
+  }, [products, categoryFilters, typeFilters, sortOption, search, searchResultIds]);
 
   return (
     <div className="px-4 sm:px-8 lg:px-16 my-10">
@@ -147,17 +177,26 @@ const Collection = () => {
 
           {/* PRODUCTS GRID */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
-            {filteredProducts.map((item) => (
-            <ProductItem
-              key={item._id}  // can also be index if you want
-              id={item._id}   // must match the product’s actual ID
-              image={item.images}
-              name={item.name}
-              price={item.price}
-            />
 
-            ))}
+            {/* Loading Indicator */}
+            {isSearchLoading ? (
+              <div className="col-span-full flex justify-center items-center py-20">
+                <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-rose-500"></div>
+                <p className="ml-4 text-gray-500">Searching with AI...</p>
+              </div>
+            ) : (
+              filteredProducts.map((item) => (
+                <ProductItem
+                  key={item._id}
+                  id={item._id}
+                  image={item.images}
+                  name={item.name}
+                  price={item.price}
+                />
+              ))
+            )}
           </div>
+          {/* End Grid */}
 
         </div>
       </div>

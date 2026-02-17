@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { assets } from '../assets/assets'
-import { backendUrl } from '../App'
+import { backendUrl } from '../config'
 import { toast } from 'react-toastify'
 
 const Edit = ({ token }) => {
@@ -85,7 +85,7 @@ const Edit = ({ token }) => {
   // Handle image change
   const handleImageChange = (index, file) => {
     if (!file) return
-    
+
     if (index === 0) {
       setImage1(URL.createObjectURL(file))
       setImage1File(file)
@@ -144,11 +144,11 @@ const Edit = ({ token }) => {
       const response = await axios.post(
         backendUrl + '/api/product/edit',
         formData,
-        { 
-          headers: { 
+        {
+          headers: {
             token,
             'Content-Type': 'multipart/form-data'
-          } 
+          }
         }
       )
 
