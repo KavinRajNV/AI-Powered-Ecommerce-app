@@ -1,8 +1,43 @@
-/* Import Google Fonts - Add at the very top of your CSS file */
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Prata&display=swap');
 
-
 @import "tailwindcss";
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Glassmorphism Classes */
+.glass {
+  background: rgba(255, 255, 255, 0.7) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+
+.glass-dark {
+  background: rgba(0, 0, 0, 0.8) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Interactive Animations */
+.hover-lift {
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.1);
+}
+
+.text-gradient-rose {
+  background: linear-gradient(90deg, #e11d48, #fb7185);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
 /* Active NavLink Styling */
 a.active hr {
   display: block !important;
@@ -12,6 +47,7 @@ a.active p {
   color: #e11d48;
   font-weight: 600;
 }
+
 /* Apply Outfit font globally */
 * {
   font-family: 'Outfit', sans-serif;
@@ -26,22 +62,50 @@ a.active p {
 /* Mobile Active Link Style */
 @media (max-width: 640px) {
   a.active {
-    background-color: #e11d48;  /* rose-600 */
+    background-color: #e11d48;
     color: white;
     padding: 8px 12px;
     border-radius: 6px;
   }
 }
 
-/* index.css */
-.scrollbar-thin::-webkit-scrollbar {
-  height: 6px;
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
 }
-.scrollbar-thin::-webkit-scrollbar-track {
-  background: #f3f3f3;
-  border-radius: 10px;
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background-color: #ec4899; /* rose-600 */
-  border-radius: 10px;
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.4s ease-out forwards;
+}
+
+.animate-fadeInUp {
+  animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

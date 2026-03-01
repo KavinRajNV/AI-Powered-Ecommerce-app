@@ -1,0 +1,91 @@
+{
+    "skinToneRules": {
+        "Dark": {
+            "suggestedColors": [
+                "White",
+                "Beige",
+                "Pastel Pink",
+                "Light Blue",
+                "Mint Green",
+                "Silver"
+            ],
+            "avoidColors": [
+                "Dark Brown",
+                "Black",
+                "Navy Blue"
+            ]
+        },
+        "Light": {
+            "suggestedColors": [
+                "Black",
+                "Navy Blue",
+                "Maroon",
+                "Emerald Green",
+                "Royal Blue",
+                "Gold"
+            ],
+            "avoidColors": [
+                "Off-white",
+                "Beige",
+                "Pale Yellow"
+            ]
+        },
+        "Medium": {
+            "suggestedColors": [
+                "Olive Green",
+                "Mustard Yellow",
+                "Rust",
+                "Teal",
+                "Coral",
+                "Cream"
+            ],
+            "avoidColors": []
+        }
+    },
+    "bodyTypeRules": {
+        "Heavy": {
+            "suggestedFits": [
+                "Loose",
+                "Regular",
+                "Relaxed"
+            ],
+            "suggestedStyles": [
+                "Casual",
+                "Minimalist"
+            ],
+            "preferredColors": [
+                "Dark",
+                "Solid Colors"
+            ]
+        },
+        "Slim": {
+            "suggestedFits": [
+                "Slim",
+                "Skinny",
+                "Regular"
+            ],
+            "suggestedStyles": [
+                "Streetwear",
+                "Modern"
+            ],
+            "preferredPatterns": [
+                "Striped",
+                "Printed"
+            ]
+        },
+        "Athletic": {
+            "suggestedFits": [
+                "Regular",
+                "Slim"
+            ],
+            "suggestedStyles": [
+                "Sporty",
+                "Casual"
+            ],
+            "preferredFabrics": [
+                "Cotton",
+                "Denim"
+            ]
+        }
+    }
+}

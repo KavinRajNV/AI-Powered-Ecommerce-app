@@ -1,38 +1,48 @@
-// src/pages/Product.jsx
 import React, { useContext, useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
 import { ShopContext } from "../context/ShopContext";
+import { CartContext } from "../context/CartContext";
 import { assets } from "../assets/frontend_assets/assets";
 import RelatedProducts from "../components/RelatedProducts";
 import { toast } from "react-toastify";
 import axios from "axios";
+import { useTranslation } from "react-i18next";
 
 const Product = () => {
+  const { t, i18n } = useTranslation();
   const { productId } = useParams();
-  const { currency, addToCart, backendUrl } = useContext(ShopContext);
-
+  const { currency, backendUrl, openChatbot } = useContext(ShopContext);
+  const { addToCart } = useContext(CartContext);
   const [product, setProduct] = useState(null);
   const [selectedImage, setSelectedImage] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
   const [loading, setLoading] = useState(true);
+  const [isExplaining, setIsExplaining] = useState(false);
 
   // Fetch product based on id
   useEffect(() => {
+    console.log("Product.jsx: useEffect triggered for productId:", productId);
+    console.log("Product.jsx: backendUrl:", backendUrl);
     const fetchProduct = async () => {
       try {
         setLoading(true);
         const response = await axios.post(backendUrl + '/api/product/single', { productId });
+        console.log("Product.jsx: API Response:", response.data);
         if (response.data.success) {
-          setProduct(response.data.product);
-          setSelectedImage(Array.isArray(response.data.product.images) && response.data.product.images.length > 0 ? response.data.product.images[0] : "");
-          setSelectedSize("");
+          const fetchedProduct = response.data.product;
+          setProduct(fetchedProduct);
+          setSelectedImage(Array.isArray(fetchedProduct.images) && fetchedProduct.images.length > 0 ? fetchedProduct.images[0] : "");
+          // Auto-select size for products with empty sizes (legacy products)
+          const hasSizes = Array.isArray(fetchedProduct.sizes) && fetchedProduct.sizes.length > 0;
+          setSelectedSize(hasSizes ? "" : "Free Size");
           window.scrollTo(0, 0);
         } else {
+          console.error("Product.jsx: Fetch failed:", response.data.message);
           toast.error(response.data.message);
         }
       } catch (error) {
-        console.log("Error fetching product:", error);
-        toast.error("Failed to fetch product");
+        console.error("Product.jsx: Error fetching product:", error);
+        toast.error(t('failed_fetch_product'));
       } finally {
         setLoading(false);
       }
@@ -40,16 +50,39 @@ const Product = () => {
 
     if (productId) {
       fetchProduct();
+    } else {
+      console.warn("Product.jsx: No productId found in params");
     }
-  }, [productId, backendUrl]);
+  }, [productId, backendUrl, t]);
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><h1 className="text-4xl font-bold text-blue-500">Loading...</h1></div>;
-  if (!product) return <div className="min-h-screen flex items-center justify-center"><h1 className="text-4xl font-bold text-red-500">Product not found</h1></div>;
+  if (loading) return <div className="min-h-screen flex items-center justify-center"><h1 className="text-4xl font-bold text-blue-500">{t('loading')}</h1></div>;
+  if (!product) return <div className="min-h-screen flex items-center justify-center"><h1 className="text-4xl font-bold text-red-500">{t('product_not_found')}</h1></div>;
 
-  // ---------------- ADD TO CART HANDLER ----------------
+  const handleAskAI = () => {
+    // Open chatbot and send product context via custom event
+    const event = new CustomEvent("ai-product-query", {
+      detail: {
+        query: `Tell me about ${product.name}`,
+        product: {
+          id: product._id,
+          name: product.name,
+          description: product.description,
+          price: product.price,
+          sizes: product.sizes,
+          category: product.category,
+          subCategory: product.subCategory,
+          gender: product.gender,
+          style: product.style,
+          images: product.images
+        }
+      }
+    });
+    window.dispatchEvent(event);
+  };
+
   const handleAddToCart = () => {
     if (!selectedSize) {
-      toast.error("Please select a size!", {
+      toast.error(t('select_size'), {
         position: "top-center",
         autoClose: 1500,
       });
@@ -58,7 +91,7 @@ const Product = () => {
 
     addToCart(product._id, selectedSize);
 
-    toast.success("Added to Cart!", {
+    toast.success(t('added_to_cart'), {
       position: "top-center",
       autoClose: 1200,
     });
@@ -85,11 +118,10 @@ const Product = () => {
                 key={idx}
                 src={img}
                 alt={`thumb-${idx}`}
-                className={`w-24 h-24 object-cover rounded-lg cursor-pointer border-2 transition ${
-                  selectedImage === img
-                    ? "border-rose-600 shadow-md"
-                    : "border-gray-200"
-                }`}
+                className={`w-24 h-24 object-cover rounded-lg cursor-pointer border-2 transition ${selectedImage === img
+                  ? "border-rose-600 shadow-md"
+                  : "border-gray-200"
+                  }`}
                 onClick={() => setSelectedImage(img)}
               />
             )) : null}
@@ -107,7 +139,7 @@ const Product = () => {
               <img key={i} src={assets.star_icon} alt="star" className="w-5" />
             ))}
             <img src={assets.star_dull_icon} alt="star" className="w-5" />
-            <span className="text-sm text-gray-600">(122 reviews)</span>
+            <span className="text-sm text-gray-600">(122 {t('reviews')})</span>
           </div>
 
           {/* Price */}
@@ -120,45 +152,62 @@ const Product = () => {
 
           {/* Sizes */}
           <div>
-            <h4 className="font-semibold text-gray-700 mb-2">Sizes</h4>
+            <h4 className="font-semibold text-gray-700 mb-2">{t('size')}</h4>
             <div className="flex gap-2">
-              {Array.isArray(product.sizes) ? product.sizes.map((size) => (
+              {(Array.isArray(product.sizes) && product.sizes.length > 0 ? product.sizes : ["Free Size"]).map((size) => (
                 <button
                   key={size}
                   onClick={() => setSelectedSize(size)}
-                  className={`px-3 py-1 border rounded-md transition hover:bg-rose-100 hover:border-rose-600 ${
-                    selectedSize === size
-                      ? "bg-rose-100 border-rose-600"
-                      : "border-gray-300"
-                  }`}
+                  className={`px-3 py-1 border rounded-md transition hover:bg-rose-100 hover:border-rose-600 ${selectedSize === size
+                    ? "bg-rose-100 border-rose-600"
+                    : "border-gray-300"
+                    }`}
                 >
                   {size}
                 </button>
-              )) : null}
+              ))}
             </div>
           </div>
 
-          {/* Add to Cart */}
-          <button
-            onClick={handleAddToCart}
-            className="w-full bg-rose-600 text-white py-3 rounded-xl font-medium shadow-md hover:bg-rose-700 transition"
-          >
-            Add to Cart
-          </button>
+          {/* Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4">
+            <button
+              onClick={handleAddToCart}
+              className="flex-1 bg-rose-600 text-white py-3 rounded-xl font-medium shadow-md hover:bg-rose-700 transition"
+            >
+              {t('add_to_cart')}
+            </button>
+            <button
+              onClick={handleAskAI}
+              disabled={isExplaining}
+              className="flex-1 bg-white border-2 border-rose-600 text-rose-600 py-3 rounded-xl font-medium shadow-sm hover:bg-rose-50 transition flex items-center justify-center gap-2 group"
+            >
+              {isExplaining ? (
+                <div className="w-5 h-5 border-2 border-rose-600 border-t-transparent rounded-full animate-spin"></div>
+              ) : (
+                <>
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 group-hover:scale-110 transition-transform" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd" />
+                  </svg>
+                  {t('ask_ai')}
+                </>
+              )}
+            </button>
+          </div>
 
           {/* Features */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 text-gray-700 text-sm">
             <div className="flex flex-col items-center justify-center p-3 border rounded-lg shadow-sm hover:shadow-md transition">
               <img src={assets.exchange_icon} alt="" className="w-6 mb-1" />
-              <span className="text-center font-medium">100% Original Product</span>
+              <span className="text-center font-medium">{t('original_product')}</span>
             </div>
             <div className="flex flex-col items-center justify-center p-3 border rounded-lg shadow-sm hover:shadow-md transition">
               <img src={assets.support_img} alt="" className="w-6 mb-1" />
-              <span className="text-center font-medium">Cash on Delivery</span>
+              <span className="text-center font-medium">{t('cod_available')}</span>
             </div>
             <div className="flex flex-col items-center justify-center p-3 border rounded-lg shadow-sm hover:shadow-md transition">
               <img src={assets.quality_icon} alt="" className="w-6 mb-1" />
-              <span className="text-center font-medium">Easy 7-Day Return</span>
+              <span className="text-center font-medium">{t('easy_return')}</span>
             </div>
           </div>
         </div>
@@ -166,7 +215,7 @@ const Product = () => {
 
       {/* ---------------- DESCRIPTION & REVIEWS ---------------- */}
       <div className="space-y-6 bg-gray-50 p-6 rounded-xl shadow-sm">
-        <h2 className="text-xl font-semibold text-gray-800">Product Description</h2>
+        <h2 className="text-xl font-semibold text-gray-800">{t('product_description')}</h2>
         <p className="text-gray-700 leading-relaxed">
           Our eCommerce platform offers premium quality products with a focus on comfort,
           style, and durability.
@@ -175,7 +224,7 @@ const Product = () => {
           Hassle-free shopping, secure payments, and dedicated support.
         </p>
 
-        <h2 className="text-xl font-semibold text-gray-800 mt-6">Customer Reviews</h2>
+        <h2 className="text-xl font-semibold text-gray-800 mt-6">{t('customer_reviews')}</h2>
         <p className="text-gray-700 leading-relaxed">
           (Sample reviews will be added later)
         </p>

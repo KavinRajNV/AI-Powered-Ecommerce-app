@@ -1,14 +1,18 @@
 // src/pages/PlaceOrder.jsx
 import React, { useContext, useState } from "react";
 import { ShopContext } from "../context/ShopContext";
+import { CartContext } from "../context/CartContext";
 import Title from "../components/Title";
 import { assets } from "../assets/frontend_assets/assets";
 import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import axios from "axios";
+import { useTranslation } from "react-i18next";
 
 const PlaceOrder = () => {
-  const { cartItems, products, currency, delivery_fee, backendUrl, token, setCartItems } = useContext(ShopContext);
+  const { t } = useTranslation();
+  const { products, currency, delivery_fee, backendUrl, token } = useContext(ShopContext);
+  const { cartItems, setCartItems } = useContext(CartContext);
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
 
@@ -19,7 +23,30 @@ const PlaceOrder = () => {
     if (!product) return acc; // Skip if product not found
     return acc + (product.price || 0) * quantity;
   }, 0);
-  const grandTotal = subtotal + delivery_fee;
+  const [couponCode, setCouponCode] = useState("");
+  const [discount, setDiscount] = useState(0);
+  const [isApplying, setIsApplying] = useState(false);
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    setIsApplying(true);
+    try {
+      const response = await axios.post(backendUrl + '/api/coupon/apply', { couponCode, subtotal }, { headers: { token } });
+      if (response.data.success) {
+        setDiscount(response.data.discount);
+        toast.success(response.data.message);
+      } else {
+        toast.error(response.data.message);
+        setDiscount(0);
+      }
+    } catch (error) {
+      toast.error("Failed to apply coupon");
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  const grandTotal = subtotal + delivery_fee - discount;
 
   // ---------------- DELIVERY INFO STATE ----------------
   const [deliveryInfo, setDeliveryInfo] = useState({
@@ -45,7 +72,7 @@ const PlaceOrder = () => {
   const handlePlaceOrder = async () => {
     // Check if user is logged in
     if (!token) {
-      toast.error("Please login to place an order!", {
+      toast.error(t('login_required'), { // Key if exists
         position: "top-center",
         autoClose: 1500,
       });
@@ -56,7 +83,7 @@ const PlaceOrder = () => {
     // Validate delivery info
     for (const key in deliveryInfo) {
       if (!deliveryInfo[key].trim()) {
-        toast.error(`Please fill ${key} field!`, {
+        toast.error(`${t('fill_field')} ${key}!`, {
           position: "top-center",
           autoClose: 1500,
         });
@@ -65,7 +92,7 @@ const PlaceOrder = () => {
     }
 
     if (cartList.length === 0) {
-      toast.error("Your cart is empty!", {
+      toast.error(t('cart_is_empty'), {
         position: "top-center",
         autoClose: 1500,
       });
@@ -76,12 +103,15 @@ const PlaceOrder = () => {
     const items = cartList.map((key) => {
       const { id, size, quantity } = cartItems[key];
       const product = products.find((p) => p._id === id);
+      // Fallback to cartItems metadata if product not found in context
+      const itemData = cartItems[key];
       return {
         id,
-        name: product?.name || "Unknown",
+        name: product?.name || itemData.name || "Unknown",
         size,
         quantity,
-        price: product?.price || 0,
+        price: product?.price || itemData.price || 0,
+        image: (product?.images && product.images[0]) || itemData.image || ""
       };
     });
 
@@ -109,6 +139,8 @@ const PlaceOrder = () => {
             items,
             amount: grandTotal,
             address,
+            couponCode,
+            discount
           },
           {
             headers: { token: token }
@@ -120,7 +152,7 @@ const PlaceOrder = () => {
           setCartItems({});
           localStorage.setItem('cartItems', JSON.stringify({}));
 
-          toast.success("Order Placed Successfully!", {
+          toast.success(t('order_placed_success'), {
             position: "top-center",
             autoClose: 1200,
           });
@@ -128,12 +160,12 @@ const PlaceOrder = () => {
           // Navigate to Orders page
           navigate("/orders");
         } else {
-          toast.error(response.data.message || "Failed to place order", {
+          toast.error(response.data.message || t('order_failed'), {
             position: "top-center",
             autoClose: 1500,
           });
         }
-      } 
+      }
       // If Razorpay, create order and open payment gateway
       else if (paymentMethod === "razorpay") {
         // Create Razorpay order
@@ -146,7 +178,7 @@ const PlaceOrder = () => {
         );
 
         if (!razorpayResponse.data.success) {
-          toast.error(razorpayResponse.data.message || "Failed to initialize payment", {
+          toast.error(razorpayResponse.data.message || t('payment_init_failed'), {
             position: "top-center",
             autoClose: 1500,
           });
@@ -174,6 +206,8 @@ const PlaceOrder = () => {
                   items,
                   amount: grandTotal,
                   address,
+                  couponCode,
+                  discount,
                   paymentMethod: "Razorpay",
                   razorpayOrderId: response.razorpay_order_id,
                   razorpayPaymentId: response.razorpay_payment_id,
@@ -189,7 +223,7 @@ const PlaceOrder = () => {
                 setCartItems({});
                 localStorage.setItem('cartItems', JSON.stringify({}));
 
-                toast.success("Order Placed Successfully!", {
+                toast.success(t('order_placed_success'), {
                   position: "top-center",
                   autoClose: 1200,
                 });
@@ -197,14 +231,14 @@ const PlaceOrder = () => {
                 // Navigate to Orders page
                 navigate("/orders");
               } else {
-                toast.error(verifyResponse.data.message || "Payment verification failed", {
+                toast.error(verifyResponse.data.message || t('payment_verify_failed'), {
                   position: "top-center",
                   autoClose: 1500,
                 });
               }
             } catch (error) {
               console.error("Error verifying payment:", error);
-              toast.error("Payment verification failed", {
+              toast.error(t('payment_verify_failed'), {
                 position: "top-center",
                 autoClose: 1500,
               });
@@ -221,9 +255,9 @@ const PlaceOrder = () => {
             color: "#f43f5e",
           },
           modal: {
-            ondismiss: function() {
+            ondismiss: function () {
               setLoading(false);
-              toast.info("Payment cancelled", {
+              toast.info(t('payment_cancelled'), {
                 position: "top-center",
                 autoClose: 1500,
               });
@@ -237,7 +271,7 @@ const PlaceOrder = () => {
       }
     } catch (error) {
       console.error("Error placing order:", error);
-      toast.error(error.response?.data?.message || "Something went wrong!", {
+      toast.error(error.response?.data?.message || t('something_wrong'), {
         position: "top-center",
         autoClose: 1500,
       });
@@ -250,14 +284,14 @@ const PlaceOrder = () => {
 
       {/* ---------------- DELIVERY INFORMATION ---------------- */}
       <div className="space-y-4">
-        <Title text1="Delivery" text2="Information" />
+        <Title text1={t('delivery_title')} text2={t('info_title')} />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
           <input
             type="text"
             name="firstName"
             value={deliveryInfo.firstName}
             onChange={handleChange}
-            placeholder="First Name *"
+            placeholder={t('first_name')}
             className="border border-gray-300 rounded-lg px-4 py-2 focus:border-rose-600 focus:outline-none"
           />
           <input
@@ -265,7 +299,7 @@ const PlaceOrder = () => {
             name="lastName"
             value={deliveryInfo.lastName}
             onChange={handleChange}
-            placeholder="Last Name *"
+            placeholder={t('last_name')}
             className="border border-gray-300 rounded-lg px-4 py-2 focus:border-rose-600 focus:outline-none"
           />
           <input
@@ -273,7 +307,7 @@ const PlaceOrder = () => {
             name="email"
             value={deliveryInfo.email}
             onChange={handleChange}
-            placeholder="Email Address *"
+            placeholder={t('email_placeholder')}
             className="border border-gray-300 rounded-lg px-4 py-2 focus:border-rose-600 focus:outline-none sm:col-span-2"
           />
           <input
@@ -281,7 +315,7 @@ const PlaceOrder = () => {
             name="street"
             value={deliveryInfo.street}
             onChange={handleChange}
-            placeholder="Street Address *"
+            placeholder={t('street_placeholder')}
             className="border border-gray-300 rounded-lg px-4 py-2 focus:border-rose-600 focus:outline-none sm:col-span-2"
           />
           <input
@@ -289,7 +323,7 @@ const PlaceOrder = () => {
             name="city"
             value={deliveryInfo.city}
             onChange={handleChange}
-            placeholder="City *"
+            placeholder={t('city_placeholder')}
             className="border border-gray-300 rounded-lg px-4 py-2 focus:border-rose-600 focus:outline-none"
           />
           <input
@@ -297,7 +331,7 @@ const PlaceOrder = () => {
             name="state"
             value={deliveryInfo.state}
             onChange={handleChange}
-            placeholder="State *"
+            placeholder={t('state_placeholder')}
             className="border border-gray-300 rounded-lg px-4 py-2 focus:border-rose-600 focus:outline-none"
           />
           <input
@@ -305,7 +339,7 @@ const PlaceOrder = () => {
             name="zip"
             value={deliveryInfo.zip}
             onChange={handleChange}
-            placeholder="Zip Code *"
+            placeholder={t('zip_placeholder')}
             className="border border-gray-300 rounded-lg px-4 py-2 focus:border-rose-600 focus:outline-none"
           />
           <input
@@ -313,7 +347,7 @@ const PlaceOrder = () => {
             name="country"
             value={deliveryInfo.country}
             onChange={handleChange}
-            placeholder="Country *"
+            placeholder={t('country_placeholder')}
             className="border border-gray-300 rounded-lg px-4 py-2 focus:border-rose-600 focus:outline-none"
           />
           <input
@@ -321,35 +355,66 @@ const PlaceOrder = () => {
             name="phone"
             value={deliveryInfo.phone}
             onChange={handleChange}
-            placeholder="Phone Number *"
+            placeholder={t('phone_placeholder')}
             className="border border-gray-300 rounded-lg px-4 py-2 focus:border-rose-600 focus:outline-none sm:col-span-2"
           />
         </div>
       </div>
 
-      {/* ---------------- CART TOTALS ---------------- */}
-      <div className="space-y-4">
-        <Title text1="Cart" text2="Totals" />
-        <div className="p-6 border rounded-xl shadow-md bg-white space-y-3">
-          <div className="flex justify-between text-gray-700">
-            <span>Subtotal</span>
-            <span>{currency} {subtotal}.00</span>
+      {/* ---------------- CART TOTALS & COUPON ---------------- */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+        <div className="space-y-4">
+          <Title text1={t('have_coupon')} text2="" />
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={couponCode}
+              onChange={(e) => setCouponCode(e.target.value)}
+              placeholder="e.g. WELCOME20"
+              className="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:border-rose-600 focus:outline-none"
+            />
+            <button
+              onClick={handleApplyCoupon}
+              disabled={isApplying || !couponCode.trim()}
+              className="bg-black text-white px-6 py-2 rounded-lg hover:bg-gray-800 transition disabled:opacity-50"
+            >
+              {isApplying ? t('loading') : t('apply')}
+            </button>
           </div>
-          <div className="flex justify-between text-gray-700">
-            <span>Delivery Fee</span>
-            <span>{currency} {delivery_fee}.00</span>
-          </div>
-          <hr />
-          <div className="flex justify-between font-semibold text-gray-900 text-lg">
-            <span>Total</span>
-            <span>{currency} {grandTotal}.00</span>
+          {discount > 0 && (
+            <p className="text-green-600 text-sm font-medium">✓ Coupon Applied! You saved {currency}{discount}</p>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          <Title text1={t('cart_title')} text2={t('totals_title')} />
+          <div className="p-6 border rounded-xl shadow-md bg-white space-y-3">
+            <div className="flex justify-between text-gray-700">
+              <span>{t('subtotal')}</span>
+              <span>{currency} {subtotal}.00</span>
+            </div>
+            {discount > 0 && (
+              <div className="flex justify-between text-green-600 font-medium">
+                <span>{t('discount')}</span>
+                <span>- {currency} {discount}.00</span>
+              </div>
+            )}
+            <div className="flex justify-between text-gray-700">
+              <span>{t('delivery_fee')}</span>
+              <span>{currency} {delivery_fee}.00</span>
+            </div>
+            <hr />
+            <div className="flex justify-between font-semibold text-gray-900 text-lg">
+              <span>{t('total')}</span>
+              <span>{currency} {grandTotal}.00</span>
+            </div>
           </div>
         </div>
       </div>
 
       {/* ---------------- PAYMENT METHOD ---------------- */}
       <div className="space-y-4">
-        <Title text1="Payment" text2="Method" />
+        <Title text1={t('payment_title')} text2={t('method_title')} />
         <div className="p-6 border rounded-xl shadow-md bg-white space-y-3">
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
             <label className="flex items-center gap-3 cursor-pointer border rounded-lg p-3 hover:border-rose-600 transition">
@@ -372,7 +437,7 @@ const PlaceOrder = () => {
                 onChange={() => setPaymentMethod("cod")}
                 className="accent-rose-600"
               />
-              <span className="font-semibold text-gray-700">Cash on Delivery</span>
+              <span className="font-semibold text-gray-700">{t('cod_available')}</span>
             </label>
           </div>
         </div>
@@ -385,7 +450,7 @@ const PlaceOrder = () => {
           disabled={loading}
           className="bg-rose-600 text-white px-6 py-3 rounded-xl shadow-md hover:bg-rose-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {loading ? "Placing Order..." : "Place Order"}
+          {loading ? t('placing_order') : t('place_order')}
         </button>
       </div>
     </div>

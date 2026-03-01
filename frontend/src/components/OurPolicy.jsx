@@ -1,7 +1,10 @@
 import React from 'react';
 import { assets } from '../assets/frontend_assets/assets';
+import { useTranslation } from 'react-i18next';
 
 const OurPolicy = () => {
+  const { t } = useTranslation();
+
   return (
     <div className="my-14 px-4 sm:px-8 lg:px-16">
 
@@ -15,14 +18,14 @@ const OurPolicy = () => {
           hover:border-rose-300 border border-transparent
           hover:bg-rose-50/30
         ">
-          <img 
-            src={assets.exchange_icon} 
-            alt="Easy Exchange" 
+          <img
+            src={assets.exchange_icon}
+            alt={t('easy_exchange')}
             className="w-14 mb-4"
           />
-          <h3 className="text-lg font-semibold text-gray-700">Easy Exchange</h3>
+          <h3 className="text-lg font-semibold text-gray-700">{t('easy_exchange')}</h3>
           <p className="text-gray-600 text-sm mt-2">
-            We offer a hassle-free exchange policy to ensure your satisfaction.
+            {t('easy_exchange_desc')}
           </p>
 
           {/* Pink underline */}
@@ -36,14 +39,14 @@ const OurPolicy = () => {
           hover:border-rose-300 border border-transparent
           hover:bg-rose-50/30
         ">
-          <img 
-            src={assets.quality_icon} 
-            alt="Premium Quality" 
+          <img
+            src={assets.quality_icon}
+            alt={t('premium_quality')}
             className="w-14 mb-4"
           />
-          <h3 className="text-lg font-semibold text-gray-700">7 Day Return</h3>
+          <h3 className="text-lg font-semibold text-gray-700">{t('return_policy')}</h3>
           <p className="text-gray-600 text-sm mt-2">
-            Not satisfied? You can return the product within 7 days without complications.
+            {t('return_desc')}
           </p>
 
           {/* Pink underline */}
@@ -57,14 +60,14 @@ const OurPolicy = () => {
           hover:border-rose-300 border border-transparent
           hover:bg-rose-50/30
         ">
-          <img 
-            src={assets.support_img} 
-            alt="Support" 
+          <img
+            src={assets.support_img}
+            alt={t('support')}
             className="w-14 mb-4"
           />
-          <h3 className="text-lg font-semibold text-gray-700">24/7 Support</h3>
+          <h3 className="text-lg font-semibold text-gray-700">{t('support')}</h3>
           <p className="text-gray-600 text-sm mt-2">
-            Our support team is available 24/7 to assist you anytime.
+            {t('support_desc')}
           </p>
 
           {/* Pink underline */}

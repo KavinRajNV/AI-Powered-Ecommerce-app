@@ -3,13 +3,25 @@ import React, { useContext, useRef, useEffect } from "react";
 import { ShopContext } from "../context/ShopContext";
 import { useNavigate } from "react-router-dom";
 import { assets } from "../assets/frontend_assets/assets";
+import { useTranslation } from 'react-i18next';
 
 import { semanticSearch } from '../utils/aiSearch';
 
 const SearchBar = () => {
-  const { search, setSearch, setShowSearch, setSearchResultIds, setIsSearchLoading } = useContext(ShopContext);
+  const { search, setSearch, showSearch, setShowSearch, setSearchResultIds, setIsSearchLoading } = useContext(ShopContext);
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const barRef = useRef();
+  const inputRef = useRef();
+
+  // Handle focus when shown
+  useEffect(() => {
+    if (showSearch) {
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 100);
+    }
+  }, [showSearch]);
 
   // Close the search bar when clicking outside
   useEffect(() => {
@@ -51,8 +63,8 @@ const SearchBar = () => {
     }
   };
 
-  return (
-    <div className="w-full mb-6 px-0 sm:px-0">
+  return showSearch ? (
+    <div className="w-full mb-6 px-4 sm:px-0 animate-fadeIn relative z-[999]">
       <form
         onSubmit={handleSubmit}
         ref={barRef}
@@ -62,37 +74,35 @@ const SearchBar = () => {
         {/* Search Icon */}
         <img
           src={assets.search_icon}
-          alt="Search"
+          alt={t('search')}
           className="w-5 h-5 mr-3 text-gray-400"
         />
 
         {/* Input Field */}
         <input
+          ref={inputRef}
           type="text"
           value={search}
           onChange={handleInput}
-          autoFocus
-          placeholder="Search products..."
+          placeholder={t('search_placeholder')}
           className="w-full text-gray-700 placeholder-gray-400 text-sm outline-none
                             focus:border-rose-500 focus:ring-rose-500 focus:ring-[0.5px] 
                             rounded-lg px-3 py-2 transition"
         />
-
-
 
         {/* Clear Button */}
         {search && (
           <button
             type="button"
             onClick={() => setSearch("")}
-            className="ml-3 text-gray-400 hover:text-rose-600 transition-colors"
+            className="ml-3 text-gray-400 hover:text-rose-600 transition-colors px-2"
           >
             ✕
           </button>
         )}
       </form>
     </div>
-  );
+  ) : null;
 };
 
 export default SearchBar;

@@ -2,33 +2,26 @@ import React, { useContext, useEffect, useState } from 'react';
 import { ShopContext } from '../context/ShopContext';
 import Title from './Title';
 import ProductItem from './ProductItem';
+import { useTranslation } from 'react-i18next';
 
 
 const LatestCollection = () => {
   const { products } = useContext(ShopContext);
   const [latestProducts, setLatestProducts] = useState([]);
+  const { t } = useTranslation();
 
   useEffect(() => {
     setLatestProducts(products.slice(0, 10));
   }, [products]);
 
-  // Debug: Check what image data looks like
-  useEffect(() => {
-    if (latestProducts.length > 0) {
-      console.log('First product:', latestProducts[0]);
-      console.log('First product image:', latestProducts[0]?.images);
-      console.log('First image in array:', latestProducts[0]?.image?.[0]);
-    }
-  }, [latestProducts]);
-
   return (
     <div className="my-10 px-4 sm:px-8 lg:px-16">
       {/* Header Section */}
       <div className="text-center py-8">
-        <Title text1="LATEST" text2="COLLECTIONS" />
-        
+        <Title text1={t('latest')} text2={t('collections')} />
+
         <p className="w-3/4 mx-auto text-xs sm:text-sm md:text-base text-gray-600 mt-2">
-          Discover the newest arrivals crafted with trend-setting designs and premium quality just for you.
+          {t('latest_collections_desc')}
         </p>
       </div>
 
@@ -41,6 +34,8 @@ const LatestCollection = () => {
             image={item.images}
             name={item.name}
             price={item.price}
+            sizes={item.sizes}
+            description={item.description}
           />
         ))}
       </div>

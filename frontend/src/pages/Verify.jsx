@@ -7,7 +7,7 @@ import Title from '../components/Title'
 const Verify = () => {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
-  const { backendUrl, token } = useContext(ShopContext)
+  const { backendUrl } = useContext(ShopContext)
 
   const paymentId = searchParams.get('payment_id')
   const orderId = searchParams.get('order_id')
@@ -44,7 +44,7 @@ const Verify = () => {
   return (
     <div className="px-4 sm:px-8 lg:px-16 my-10">
       <Title text1="Payment" text2="Verification" />
-      
+
       <div className="max-w-md mx-auto mt-10 p-8 bg-white rounded-xl shadow-md text-center">
         {status === 'success' ? (
           <>

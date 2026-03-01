@@ -20,6 +20,20 @@ const Add = ({ token }) => {
   const [sizes, setSizes] = useState([])
   const [loading, setLoading] = useState(false)
 
+  // AI INTELLIGENCE FIELDS
+  const [color, setColor] = useState('')
+  const [colorTone, setColorTone] = useState('medium')
+  const [pattern, setPattern] = useState('solid')
+  const [fabric, setFabric] = useState('cotton')
+  const [fitType, setFitType] = useState('regular')
+  const [bodySupport, setBodySupport] = useState('all')
+  const [gender, setGender] = useState('unisex')
+  const [ageGroup, setAgeGroup] = useState('18-25')
+  const [style, setStyle] = useState('casual')
+  const [occasion, setOccasion] = useState('daily')
+  const [aiTags, setAiTags] = useState('')
+  const [aiDescription, setAiDescription] = useState('')
+
   // Toggle size
   const toggleSize = (size) => {
     setSizes(prev =>
@@ -42,6 +56,20 @@ const Add = ({ token }) => {
     setImage2(false)
     setImage3(false)
     setImage4(false)
+
+    // Reset AI fields
+    setColor('')
+    setColorTone('medium')
+    setPattern('solid')
+    setFabric('cotton')
+    setFitType('regular')
+    setBodySupport('all')
+    setGender('unisex')
+    setAgeGroup('18-25')
+    setStyle('casual')
+    setOccasion('daily')
+    setAiTags('')
+    setAiDescription('')
   }
 
   // Submit
@@ -64,6 +92,20 @@ const Add = ({ token }) => {
       image2 && formData.append('image2', image2)
       image3 && formData.append('image3', image3)
       image4 && formData.append('image4', image4)
+
+      // AI Fields
+      formData.append('color', color)
+      formData.append('colorTone', colorTone)
+      formData.append('pattern', pattern)
+      formData.append('fabric', fabric)
+      formData.append('fitType', fitType)
+      formData.append('bodySupport', bodySupport)
+      formData.append('gender', gender)
+      formData.append('ageGroup', ageGroup)
+      formData.append('style', style)
+      formData.append('occasion', occasion)
+      formData.append('aiTags', aiTags)
+      formData.append('aiDescription', aiDescription)
 
       const response = await axios.post(
         backendUrl + '/api/product/add',
@@ -256,6 +298,147 @@ const Add = ({ token }) => {
           <p className="text-gray-700 font-medium">Add to Bestseller</p>
         </div>
 
+        {/* --- AI INTELLIGENCE SYSTEM (NEW) --- */}
+        <div className="pt-8 border-t border-dashed border-gray-200">
+          <div className="flex items-center gap-2 mb-6">
+            <span className="text-xl">🧠</span>
+            <h2 className="text-xl font-bold text-gray-800 tracking-tight uppercase">AI Product Intelligence</h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+
+            {/* Visual Specs */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-black text-rose-500 uppercase tracking-widest">🎨 Visual Details</h3>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-bold text-gray-400 uppercase mb-1">Base Color</p>
+                  <input type="text" value={color} onChange={(e) => setColor(e.target.value)} placeholder="e.g., Navy Blue" className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition" />
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-400 uppercase mb-1">Color Tone</p>
+                  <select value={colorTone} onChange={(e) => setColorTone(e.target.value)} className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition">
+                    <option value="light">Light</option>
+                    <option value="medium">Medium</option>
+                    <option value="dark">Dark</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-bold text-gray-400 uppercase mb-1">Pattern</p>
+                  <select value={pattern} onChange={(e) => setPattern(e.target.value)} className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition">
+                    <option value="solid">Solid</option>
+                    <option value="striped">Striped</option>
+                    <option value="printed">Printed</option>
+                    <option value="checkered">Checkered</option>
+                  </select>
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-400 uppercase mb-1">Fabric</p>
+                  <select value={fabric} onChange={(e) => setFabric(e.target.value)} className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition">
+                    <option value="cotton">Cotton</option>
+                    <option value="denim">Denim</option>
+                    <option value="wool">Wool</option>
+                    <option value="linen">Linen</option>
+                    <option value="polyester">Polyester</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Fit & Support */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-black text-blue-500 uppercase tracking-widest">👕 Fit & Support</h3>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-bold text-gray-400 uppercase mb-1">Fit Type</p>
+                  <select value={fitType} onChange={(e) => setFitType(e.target.value)} className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition">
+                    <option value="slim">Slim Fit</option>
+                    <option value="regular">Regular Fit</option>
+                    <option value="loose">Loose / Oversized</option>
+                  </select>
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-400 uppercase mb-1">Body Support</p>
+                  <select value={bodySupport} onChange={(e) => setBodySupport(e.target.value)} className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition">
+                    <option value="all">Universal (All)</option>
+                    <option value="slim">Best for Slim</option>
+                    <option value="heavy">Best for Heavy</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-bold text-gray-400 uppercase mb-1">Target Gender</p>
+                  <select value={gender} onChange={(e) => setGender(e.target.value)} className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition">
+                    <option value="unisex">Unisex</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                  </select>
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-400 uppercase mb-1">Age Group</p>
+                  <select value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition">
+                    <option value="child">Child</option>
+                    <option value="18-25">18-25 (Gen Z)</option>
+                    <option value="25-40">25-40 (Millennial)</option>
+                    <option value="40+">40+ (Classic)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Style DNA */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-black text-purple-500 uppercase tracking-widest">✨ Style DNA</h3>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-bold text-gray-400 uppercase mb-1">Style Vibe</p>
+                  <select value={style} onChange={(e) => setStyle(e.target.value)} className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition">
+                    <option value="casual">Casual</option>
+                    <option value="formal">Formal</option>
+                    <option value="streetwear">Streetwear</option>
+                    <option value="ethnic">Ethnic</option>
+                    <option value="sporty">Sporty</option>
+                  </select>
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-400 uppercase mb-1">Occasion</p>
+                  <select value={occasion} onChange={(e) => setOccasion(e.target.value)} className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition">
+                    <option value="daily">Daily Wear</option>
+                    <option value="party">Party / Event</option>
+                    <option value="office">Office / Work</option>
+                    <option value="winter">Winter / Cold</option>
+                    <option value="gym">Gym / Exercise</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* AI Tags & Descriptions */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-black text-orange-500 uppercase tracking-widest">🏷 AI Metadata</h3>
+
+              <div>
+                <p className="text-xs font-bold text-gray-400 uppercase mb-1">Semantic Tags (comma separated)</p>
+                <input type="text" value={aiTags} onChange={(e) => setAiTags(e.target.value)} placeholder="trendy, essential, breathable..." className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition" />
+              </div>
+
+              <div>
+                <p className="text-xs font-bold text-gray-400 uppercase mb-1">AI Optimized Description</p>
+                <textarea value={aiDescription} onChange={(e) => setAiDescription(e.target.value)} placeholder="A short, catchy text for AI recommendations..." className="w-full border rounded-xl px-4 py-2 text-sm focus:ring-2 focus:ring-rose-600 transition h-20" />
+              </div>
+            </div>
+
+          </div>
+        </div>
+
         {/* Submit */}
         <button
           type="submit"
@@ -271,8 +454,8 @@ const Add = ({ token }) => {
           {loading ? 'ADDING...' : 'ADD PRODUCT'}
         </button>
 
-      </form>
-    </div>
+      </form >
+    </div >
   )
 }
 

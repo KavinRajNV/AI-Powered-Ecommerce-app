@@ -7,6 +7,10 @@ const addToCart = async (req, res) => {
   try {
     const { userId, itemId, size } = req.body;
 
+    if (!itemId || !size) {
+      return res.json({ success: false, message: "Invalid cart data: itemId and size are required" });
+    }
+
     const userData = await userModel.findById(userId);
     if (!userData) {
       return res.json({ success: false, message: "User not found" });
@@ -40,6 +44,10 @@ const addToCart = async (req, res) => {
 const updateCart = async (req, res) => {
   try {
     const { userId, itemId, size, quantity } = req.body;
+
+    if (!itemId || !size) {
+      return res.json({ success: false, message: "Invalid cart data: itemId and size are required" });
+    }
 
     const userData = await userModel.findById(userId);
     if (!userData) {
@@ -96,4 +104,42 @@ const getUserCart = async (req, res) => {
   }
 };
 
-export { addToCart, updateCart, getUserCart };
+// ============================
+// MERGE GUEST CART
+// ============================
+const mergeCart = async (req, res) => {
+  try {
+    const { userId, guestCart } = req.body;
+
+    const userData = await userModel.findById(userId);
+    if (!userData) {
+      return res.json({ success: false, message: "User not found" });
+    }
+
+    let cartData = userData.cartData || {};
+
+    // guestCart expected format: { itemId: { size: quantity } }
+    for (const [itemId, sizes] of Object.entries(guestCart)) {
+      if (!cartData[itemId]) {
+        cartData[itemId] = {};
+      }
+
+      for (const [size, quantity] of Object.entries(sizes)) {
+        if (cartData[itemId][size]) {
+          cartData[itemId][size] += quantity;
+        } else {
+          cartData[itemId][size] = quantity;
+        }
+      }
+    }
+
+    await userModel.findByIdAndUpdate(userId, { cartData });
+    res.json({ success: true, message: "Cart merged", cartData });
+
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false, message: "Error merging cart" });
+  }
+};
+
+export { addToCart, updateCart, getUserCart, mergeCart };

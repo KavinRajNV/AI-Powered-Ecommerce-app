@@ -1,0 +1,109 @@
+{
+    "skinTone": {
+        "light": {
+            "bestColors": [
+                "black",
+                "navy",
+                "maroon",
+                "dark green"
+            ],
+            "avoid": [
+                "pale yellow",
+                "light beige"
+            ]
+        },
+        "medium": {
+            "bestColors": [
+                "teal",
+                "olive",
+                "mustard",
+                "peach"
+            ],
+            "avoid": [
+                "neon"
+            ]
+        },
+        "dark": {
+            "bestColors": [
+                "white",
+                "sky blue",
+                "mint green",
+                "yellow"
+            ],
+            "avoid": [
+                "dark brown"
+            ]
+        }
+    },
+    "bodyType": {
+        "slim": {
+            "fits": [
+                "regular fit",
+                "layered",
+                "oversized"
+            ],
+            "patterns": [
+                "horizontal stripes"
+            ]
+        },
+        "average": {
+            "fits": [
+                "regular fit",
+                "smart casual"
+            ],
+            "patterns": [
+                "solid",
+                "minimal prints"
+            ]
+        },
+        "heavy": {
+            "fits": [
+                "loose fit"
+            ],
+            "patterns": [
+                "vertical stripes"
+            ],
+            "colors": [
+                "dark colors"
+            ]
+        }
+    },
+    "genderStyle": {
+        "male": {
+            "18-25": [
+                "streetwear",
+                "sporty",
+                "casual"
+            ],
+            "25-40": [
+                "smart casual",
+                "formal minimal"
+            ],
+            "default": [
+                "casual",
+                "smart casual"
+            ]
+        },
+        "female": {
+            "18-25": [
+                "trendy",
+                "casual chic",
+                "street style"
+            ],
+            "25-40": [
+                "elegant",
+                "minimal",
+                "semi-formal"
+            ],
+            "default": [
+                "elegant",
+                "casual chic"
+            ]
+        },
+        "default": {
+            "default": [
+                "balanced style"
+            ]
+        }
+    }
+}
