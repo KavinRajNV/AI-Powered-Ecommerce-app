@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext, useRef } from 'react';
 import { ShopContext } from '../context/ShopContext';
+import { CartContext } from '../context/CartContext';
 import Title from '../components/Title';
 import axios from 'axios';
 import { toast } from 'react-toastify';
@@ -8,7 +9,8 @@ import ProductItem from '../components/ProductItem';
 
 const Personalized = () => {
     const { t, i18n } = useTranslation();
-    const { backendUrl, token, addToCart, currency } = useContext(ShopContext);
+    const { backendUrl, token, currency } = useContext(ShopContext);
+    const { addToCart } = useContext(CartContext);
 
     const [profiles, setProfiles] = useState([]);
     const [selectedProfile, setSelectedProfile] = useState(null);
@@ -279,7 +281,7 @@ const Personalized = () => {
                                                         image={item.images}
                                                     />
                                                     <button
-                                                        onClick={() => addToCart(item._id, item.sizes?.[0] || 'M')}
+                                                        onClick={() => addToCart(item, item.sizes?.[0] || 'M')}
                                                         className='mt-4 w-full bg-black text-white py-3 rounded-xl text-[10px] font-black uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-all hover:bg-rose-600'
                                                     >
                                                         Quick Add • {currency}{item.price}

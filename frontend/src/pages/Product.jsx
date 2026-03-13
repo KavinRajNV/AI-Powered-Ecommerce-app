@@ -89,7 +89,7 @@ const Product = () => {
       return;
     }
 
-    addToCart(product._id, selectedSize);
+    addToCart(product, selectedSize);
 
     toast.success(t('added_to_cart'), {
       position: "top-center",

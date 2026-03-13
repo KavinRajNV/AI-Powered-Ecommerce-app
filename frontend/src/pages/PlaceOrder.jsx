@@ -18,10 +18,10 @@ const PlaceOrder = () => {
 
   const cartList = Object.keys(cartItems);
   const subtotal = cartList.reduce((acc, key) => {
-    const { id, quantity } = cartItems[key];
+    const { id, quantity, price: inlinePrice } = cartItems[key];
     const product = products.find((p) => p._id === id);
-    if (!product) return acc; // Skip if product not found
-    return acc + (product.price || 0) * quantity;
+    const price = product?.price || inlinePrice || 0;
+    return acc + price * quantity;
   }, 0);
   const [couponCode, setCouponCode] = useState("");
   const [discount, setDiscount] = useState(0);

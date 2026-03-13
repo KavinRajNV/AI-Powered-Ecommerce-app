@@ -78,6 +78,7 @@ import phone_img from './phone_img.png'
 import cartempty_img from './cartempty_img.png'
 import delivery_img from './fastdeliver_img.png'
 import chatbot_img from './chatbot_img.png'
+import size_chart from './size_chart.png'
 
 export const assets = {
     logo,
@@ -102,7 +103,8 @@ export const assets = {
     phone_img,
     cartempty_img,
     delivery_img,
-    chatbot_img
+    chatbot_img,
+    size_chart
 }
 
 export const products = [

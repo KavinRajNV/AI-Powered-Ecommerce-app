@@ -57,8 +57,9 @@ const Cart = () => {
 
   const navigate = useNavigate();
 
-  // Show loading state if products are not loaded yet
-  if (products.length === 0 && Object.keys(cartItems).length > 0) {
+  // Show loading state if products are not loaded yet AND cart items have no metadata
+  const hasCartMetadata = Object.values(cartItems).some(item => item.name && item.name !== "Product");
+  if (products.length === 0 && Object.keys(cartItems).length > 0 && !hasCartMetadata) {
     return (
       <div className="px-4 sm:px-8 lg:px-16 py-16 text-center flex flex-col justify-center items-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-rose-600 mb-4"></div>
@@ -83,10 +84,10 @@ const Cart = () => {
   const cartList = Object.keys(cartItems);
 
   const subtotal = cartList.reduce((acc, key) => {
-    const { id, quantity } = cartItems[key];
+    const { id, quantity, price: inlinePrice } = cartItems[key];
     const product = products.find((p) => p._id === id);
-    if (!product) return acc; // Skip if product not found
-    return acc + (product.price || 0) * quantity;
+    const price = product?.price || inlinePrice || 0;
+    return acc + price * quantity;
   }, 0);
 
   const grandTotal = subtotal + delivery_fee;
@@ -129,23 +130,15 @@ const Cart = () => {
         {/* ------------------- LEFT CART ITEMS ------------------- */}
         <div className="space-y-6">
           {cartList.map((key) => {
-            const { id, size, quantity } = cartItems[key];
+            const { id, size, quantity, name: inlineName, price: inlinePrice, image: inlineImage } = cartItems[key];
             const product = products.find((p) => p._id === id);
 
-            // Skip rendering if product is not loaded yet
-            if (!product) {
-              return (
-                <div key={key} className="p-4 border rounded-xl shadow-sm bg-white animate-pulse">
-                  <div className="flex items-center gap-4">
-                    <div className="w-20 h-20 bg-gray-200 rounded-lg"></div>
-                    <div className="flex-1">
-                      <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                      <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                    </div>
-                  </div>
-                </div>
-              );
-            }
+            // Use product data if available, otherwise use inline cart metadata
+            const displayName = product?.name || inlineName || "Product";
+            const displayPrice = product?.price || inlinePrice || 0;
+            const displayImage = (product?.images && product.images.length > 0)
+              ? product.images[0]
+              : (Array.isArray(product?.image) && product.image.length > 0 ? product.image[0] : (inlineImage || assets.p_img1));
 
             return (
               <div
@@ -155,16 +148,16 @@ const Cart = () => {
                 {/* PRODUCT IMAGE + INFO */}
                 <div className="flex items-center gap-4 w-full sm:w-auto">
                   <img
-                    src={(product.images && product.images.length > 0) ? product.images[0] : (Array.isArray(product.image) && product.image.length > 0 ? product.image[0] : (typeof product.image === 'string' ? product.image : assets.p_img1))}
-                    alt={product.name}
+                    src={displayImage}
+                    alt={displayName}
                     className="w-20 h-20 object-cover rounded-lg"
                   />
 
                   <div className="flex-1">
-                    <h3 className="font-semibold text-gray-800">{product.name}</h3>
+                    <h3 className="font-semibold text-gray-800">{displayName}</h3>
                     <p className="text-sm text-gray-600">{t('size')}: {size}</p>
                     <p className="text-gray-900 font-bold">
-                      {currency} {product.price}
+                      {currency} {displayPrice}
                     </p>
                   </div>
                 </div>

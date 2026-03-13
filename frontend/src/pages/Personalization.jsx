@@ -107,12 +107,7 @@ const Personalization = () => {
                 setSelectedRecommendation(recommendationData);
 
                 // Dispatch event for AI Assistant
-                window.dispatchEvent(new CustomEvent('ai-style-update', {
-                    detail: {
-                        message: `I just updated my style profile for ${profileData.name}. Can you explain these suggestions?`,
-                        recommendations: recommendationData
-                    }
-                }));
+              
 
                 setTimeout(() => recommendationRef.current?.scrollIntoView({ behavior: 'smooth' }), 300);
             } else {
@@ -378,47 +373,7 @@ const Personalization = () => {
                     </div>
 
                     {/* MAPPED PIECES GRID (Consistent with Home Page) */}
-                    <div className='mt-20 pt-20 border-t border-gray-50 relative z-10'>
-                        <div className='flex items-center gap-6 mb-16'>
-                            <h3 className='text-3xl font-black tracking-tighter'>MAPPED PIECES</h3>
-                            <div className='h-[2px] flex-1 bg-gray-50'></div>
-                            <span className='text-[10px] font-black text-rose-500 uppercase tracking-[0.3em]'>AI Vision Selection</span>
-                        </div>
-
-                        {selectedRecommendation.suggestedProducts && selectedRecommendation.suggestedProducts.length > 0 ? (
-                            <div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-10 gap-y-16'>
-                                {selectedRecommendation.suggestedProducts.map((item, index) => (
-                                    <div key={index} className='group flex flex-col h-full'>
-                                        <div className='relative flex-1'>
-                                            <ProductItem
-                                                name={item.name}
-                                                id={item._id}
-                                                price={item.price}
-                                                image={item.images}
-                                            />
-                                            <div className='absolute top-4 right-4'>
-                                                <span className='bg-white/90 backdrop-blur px-2 py-1 rounded text-[8px] font-black uppercase tracking-widest shadow-sm'>
-                                                    {selectedRecommendation.fallback ? "Smart Pick" : "AI Match"}
-                                                </span>
-                                            </div>
-                                        </div>
-                                        <button
-                                            onClick={() => addToCart(item._id, item.sizes?.[0] || 'M')}
-                                            className='mt-6 w-full bg-black text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-rose-600 transition-all shadow-xl shadow-black/5 flex items-center justify-center gap-2 group/btn translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 duration-300'
-                                        >
-                                            Quick Add
-                                            <span className='bg-white/20 px-2 py-0.5 rounded'>{currency}{item.price}</span>
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className='py-20 text-center bg-gray-50 rounded-[3rem] border border-dashed border-gray-200'>
-                                <p className='text-gray-400 font-bold text-xs uppercase tracking-widest'>We couldn’t find exact matches, but here are some great picks for you 👇</p>
-                                <p className='text-gray-300 text-[10px] mt-2'>Try updating your style profile or occasion.</p>
-                            </div>
-                        )}
-                    </div>
+                    
                 </div>
             )}
 

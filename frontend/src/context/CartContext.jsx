@@ -5,7 +5,7 @@ import { ShopContext } from './ShopContext';
 export const CartContext = createContext();
 
 export const CartProvider = ({ children }) => {
-    const { token, backendUrl } = useContext(ShopContext);
+    const { token, backendUrl, products } = useContext(ShopContext);
 
     const [cartItems, setCartItems] = useState(() => {
         const saved = localStorage.getItem('cartItems');
@@ -14,7 +14,12 @@ export const CartProvider = ({ children }) => {
 
     const [cartCount, setCartCount] = useState(0);
 
-    // Fetch cart from backend
+    // Helper: look up product from ShopContext products list
+    const findProductById = (id) => {
+        return products.find(p => p._id === id);
+    };
+
+    // Fetch cart from backend and enrich with product details
     useEffect(() => {
         const fetchCart = async () => {
             if (token) {
@@ -22,17 +27,19 @@ export const CartProvider = ({ children }) => {
                     const response = await axios.post(`${backendUrl}/api/cart/get`, {}, { headers: { token } });
                     if (response.data.success) {
                         const backendCart = response.data.cartData || {};
-                        // Convert backend format if necessary or merge
-                        // For now assuming backend returns what we need
-                        // Actually backend structure is { itemId: { size: qty } }
-                        // We need { "id_size": { id, size, quantity } }
+                        // Backend structure: { itemId: { size: qty } }
+                        // We need: { "id_size": { id, size, quantity, name, price, image } }
                         const formattedCart = {};
                         Object.keys(backendCart).forEach(itemId => {
+                            const product = products.find(p => p._id === itemId);
                             Object.keys(backendCart[itemId]).forEach(size => {
                                 formattedCart[`${itemId}_${size}`] = {
                                     id: itemId,
                                     size: size,
-                                    quantity: backendCart[itemId][size]
+                                    quantity: backendCart[itemId][size],
+                                    name: product?.name || "Product",
+                                    price: product?.price || 0,
+                                    image: (product?.images && product.images.length > 0) ? product.images[0] : "/placeholder.png"
                                 };
                             });
                         });
@@ -46,7 +53,33 @@ export const CartProvider = ({ children }) => {
             }
         };
         fetchCart();
-    }, [token, backendUrl]);
+    }, [token, backendUrl, products]);
+
+    // When products load, enrich any cart items that are missing metadata
+    useEffect(() => {
+        if (products.length === 0) return;
+        setCartItems(prev => {
+            let updated = false;
+            const newCart = { ...prev };
+            Object.keys(newCart).forEach(key => {
+                const item = newCart[key];
+                // If item is missing name or has placeholder name, try to enrich
+                if (!item.name || item.name === "Product" || item.name === "Unnamed Product") {
+                    const product = products.find(p => p._id === item.id);
+                    if (product) {
+                        newCart[key] = {
+                            ...item,
+                            name: product.name,
+                            price: product.price,
+                            image: (product.images && product.images.length > 0) ? product.images[0] : item.image
+                        };
+                        updated = true;
+                    }
+                }
+            });
+            return updated ? newCart : prev;
+        });
+    }, [products]);
 
     // Sync localStorage and Calculate count
     useEffect(() => {
@@ -59,17 +92,39 @@ export const CartProvider = ({ children }) => {
     }, [cartItems]);
 
     // Normalize product structure for safe cart usage
-    const normalizeProduct = (product) => {
+    const normalizeProduct = (productOrId) => {
+        // If a string ID is passed, look up from products array
+        if (typeof productOrId === 'string') {
+            const found = findProductById(productOrId);
+            if (found) {
+                return {
+                    _id: found._id,
+                    name: found.name || "Unnamed Product",
+                    price: found.price || 0,
+                    images: (found.images && found.images.length > 0) ? found.images : ["/placeholder.png"],
+                    sizes: (found.sizes && found.sizes.length > 0) ? found.sizes : ["M"]
+                };
+            }
+            // ID not found in products - return minimal data
+            return {
+                _id: productOrId,
+                name: "Product",
+                price: 0,
+                images: ["/placeholder.png"],
+                sizes: ["M"]
+            };
+        }
+        // Full product object passed
         return {
-            _id: product._id || product.id,
-            name: product.name || "Unnamed Product",
-            price: product.price || 0,
-            images: (product.images && product.images.length > 0) ? product.images : ["/placeholder.png"],
-            sizes: (product.sizes && product.sizes.length > 0) ? product.sizes : ["M"]
+            _id: productOrId._id || productOrId.id,
+            name: productOrId.name || "Unnamed Product",
+            price: productOrId.price || 0,
+            images: (productOrId.images && productOrId.images.length > 0) ? productOrId.images : ["/placeholder.png"],
+            sizes: (productOrId.sizes && productOrId.sizes.length > 0) ? productOrId.sizes : ["M"]
         };
     };
 
-    // REAL ADD TO CART FUNCTION
+    // ADD TO CART — accepts either a full product object OR a string product ID
     const addToCart = async (productData, size) => {
         if (!productData) {
             console.warn("addToCart: missing product data");
@@ -134,7 +189,7 @@ export const CartProvider = ({ children }) => {
 
         window.addEventListener('add-to-cart', handleAddToCartEvent);
         return () => window.removeEventListener('add-to-cart', handleAddToCartEvent);
-    }, [token, backendUrl]); // Re-bind if auth changes
+    }, [token, backendUrl, products]); // Re-bind if auth or products change
 
     return (
         <CartContext.Provider value={{ cartItems, cartCount, addToCart, updateQuantity, setCartItems }}>
