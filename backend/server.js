@@ -33,10 +33,28 @@ import { processAutomatedInventoryAlerts } from './controller/inventoryControlle
 import { initCronJobs } from './utils/cronJobs.js'
 
 //App config
+
 const app = express()
 const port = process.env.PORT || 4000
 const server = http.createServer(app)
-initSocket(server)
+
+// Read allowed origins from environment variable (comma-separated)
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean)
+
+// CORS middleware config
+app.use(cors({
+    origin: function(origin, callback) {
+        // Allow requests with no origin (like mobile apps, curl, Postman)
+        if (!origin) return callback(null, true)
+        if (ALLOWED_ORIGINS.length === 0 || ALLOWED_ORIGINS.includes(origin)) {
+            return callback(null, true)
+        }
+        return callback(new Error('Not allowed by CORS'))
+    },
+    credentials: true
+}))
+
+initSocket(server, ALLOWED_ORIGINS)
 
 connectDB()
 connectCloudinary()
