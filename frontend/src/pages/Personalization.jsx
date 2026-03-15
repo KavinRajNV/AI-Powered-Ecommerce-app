@@ -20,17 +20,24 @@ const Personalization = () => {
     const [loadingStep, setLoadingStep] = useState(0);
     const [selectedRecommendation, setSelectedRecommendation] = useState(null);
 
-    // Generate unique guest session ID
+    // Generate unique guest session ID - Clear when token changes
     const [guestSessionId, setGuestSessionId] = useState(() => {
         if (!token) {
-            const stored = localStorage.getItem('guestPersonalizationId');
-            if (stored) return stored;
+            localStorage.removeItem('guestPersonalizationId'); // Clear old guest data on new session
             const generated = `guest_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
             localStorage.setItem('guestPersonalizationId', generated);
             return generated;
         }
         return null;
     });
+
+    // Clear guest personalization data when user logs in
+    useEffect(() => {
+        if (token) {
+            localStorage.removeItem('guestPersonalizationId');
+            setGuestSessionId(null);
+        }
+    }, [token]);
 
     // Form States
     const [profileName, setProfileName] = useState('');
@@ -78,8 +85,12 @@ const Personalization = () => {
 
     const fetchProfiles = async () => {
         try {
-            const userId = token ? 'me' : guestSessionId;
-            const response = await axios.get(`${backendUrl}/api/profile/${userId}`, { headers: { token } });
+            const response = await axios.get(`${backendUrl}/api/profile/user`, { 
+                headers: { 
+                    token,
+                    guestSessionId: !token ? guestSessionId : undefined
+                } 
+            });
             if (response.data.success) {
                 setProfiles(response.data.profiles || []);
             }
@@ -164,7 +175,6 @@ const Personalization = () => {
                 const analysis = response.data.analysis;
 
                 const profilePayload = {
-                    userId: token ? 'me' : guestSessionId,
                     name: profileName,
                     profileType,
                     gender,
@@ -180,7 +190,12 @@ const Personalization = () => {
                     image: analysis.imageUrl
                 };
 
-                const saveRes = await axios.post(`${backendUrl}/api/profile/add`, profilePayload, { headers: { token } });
+                const saveRes = await axios.post(`${backendUrl}/api/profile/add`, profilePayload, { 
+                    headers: { 
+                        token,
+                        guestSessionId: !token ? guestSessionId : undefined
+                    } 
+                });
 
                 if (saveRes.data.success) {
                     toast.success("Vision Profile Activated! ✨");

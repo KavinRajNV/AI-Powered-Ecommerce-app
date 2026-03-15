@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 const addProfile = async (req, res) => {
     try {
         const token = req.headers.token;
-        let userId = 'guest';
+        let userId = null;
         
         // Extract userId from token if authenticated
         if (token) {
@@ -12,12 +12,11 @@ const addProfile = async (req, res) => {
                 const decoded = jwt.verify(token, process.env.JWT_SECRET);
                 userId = decoded.id;
             } catch (err) {
-                // Token invalid, use guestSessionId from body
-                userId = req.body.userId || 'guest';
+                return res.json({ success: false, message: "Invalid authentication token" });
             }
         } else {
-            // Use guestSessionId from body for guest users
-            userId = req.body.userId;
+            // Use guestSessionId from headers for guest users
+            userId = req.headers.guestSessionId;
         }
 
         if (!userId) {
@@ -63,7 +62,21 @@ const addProfile = async (req, res) => {
 
 const getProfiles = async (req, res) => {
     try {
-        const { userId } = req.params;
+        const token = req.headers.token;
+        let userId = null;
+        
+        // Extract userId from token if authenticated
+        if (token) {
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                userId = decoded.id;
+            } catch (err) {
+                return res.json({ success: false, message: "Invalid authentication token", profiles: [] });
+            }
+        } else {
+            // Use guestSessionId from headers for guest users
+            userId = req.headers.guestSessionId;
+        }
         
         if (!userId) {
             return res.json({ success: false, message: "User ID is required", profiles: [] });

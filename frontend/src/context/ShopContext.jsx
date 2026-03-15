@@ -163,6 +163,7 @@ const ShopContextProvider = (props) => {
       setToken('');
       localStorage.removeItem('authToken');
       localStorage.removeItem('cartItems');
+      localStorage.removeItem('guestPersonalizationId');
     },
     // Discovery
     getFilteredProducts,

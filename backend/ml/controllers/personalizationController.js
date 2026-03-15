@@ -2,6 +2,7 @@ import personalizationModel from '../../models/personalizationModel.js';
 import { validateImage, analyzeImage, calculateBodyType } from '../services/mlBridge.js';
 import { v2 as cloudinary } from 'cloudinary';
 import fs from 'fs';
+import jwt from 'jsonwebtoken';
 
 /**
  * Orchestrates the profile analysis flow
@@ -10,9 +11,23 @@ export const analyzeProfile = async (req, res) => {
     try {
         const { profileName, height, weight, guestSessionId } = req.body;
         const imageFile = req.file;
+        const token = req.headers.token;
 
         // Determine userId: use auth token userId if available, otherwise use guest session
-        const userId = req.body.userId || guestSessionId || `guest_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        let userId = null;
+        if (token) {
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                userId = decoded.id;
+            } catch (err) {
+                console.error("Token decode error:", err);
+            }
+        }
+        
+        // Fallback to guestSessionId if no token
+        if (!userId) {
+            userId = guestSessionId || `guest_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        }
 
         if (!imageFile) {
             return res.json({ success: false, message: "No image uploaded" });
@@ -90,18 +105,29 @@ export const analyzeProfile = async (req, res) => {
  */
 export const listProfiles = async (req, res) => {
     try {
-        // Get userId from auth middleware or as route parameter
-        const { userId } = req.params;
-        const authUserId = req.body.userId;
+        const token = req.headers.token;
+        const guestSessionId = req.headers.guestSessionId;
         
-        // Use auth userId if available, otherwise use the userId from params (for guests)
-        const queryUserId = authUserId || userId;
+        let userId = null;
+        if (token) {
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                userId = decoded.id;
+            } catch (err) {
+                console.error("Token decode error:", err);
+            }
+        }
+        
+        // Fallback to guestSessionId or route parameter
+        if (!userId) {
+            userId = guestSessionId || req.params.userId;
+        }
 
-        if (!queryUserId) {
+        if (!userId) {
             return res.json({ success: false, message: "User ID is required" });
         }
 
-        const profiles = await personalizationModel.find({ userId: queryUserId }).sort({ createdAt: -1 });
+        const profiles = await personalizationModel.find({ userId: userId }).sort({ createdAt: -1 });
         res.json({ success: true, profiles });
     } catch (error) {
         console.error("List Profiles Error:", error);

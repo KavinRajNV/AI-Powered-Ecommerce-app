@@ -95,7 +95,9 @@ const Login = () => {
         });
 
         if (response.data.success) {
-          setToken(response.data.token);
+          // Store token first
+          const newToken = response.data.token;
+          setToken(newToken);
 
           // Merge Guest Cart Logic (Duplicate for Register as well)
           const localCart = JSON.parse(localStorage.getItem('cartItems') || '{}');
@@ -110,7 +112,7 @@ const Login = () => {
               await axios.post(
                 backendUrl + '/api/cart/merge',
                 { guestCart: backendCart },
-                { headers: { token: response.data.token } }
+                { headers: { token: newToken } }
               );
               localStorage.removeItem('cartItems');
             } catch (err) {
@@ -118,12 +120,17 @@ const Login = () => {
             }
           }
 
+          // Clear personalization guest data
+          localStorage.removeItem('guestPersonalizationId');
+
           toast.success(t('account_created_success'), { position: "top-center", autoClose: 1200 });
           
-          // Redirect to saved URL or home
-          const redirectUrl = localStorage.getItem('redirectAfterLogin');
-          localStorage.removeItem('redirectAfterLogin');
-          navigate(redirectUrl || "/");
+          // Redirect to saved URL or home with a small delay to ensure state updates
+          setTimeout(() => {
+            const redirectUrl = localStorage.getItem('redirectAfterLogin');
+            localStorage.removeItem('redirectAfterLogin');
+            navigate(redirectUrl || "/");
+          }, 100);
         } else {
           toast.error(response.data.message || t('registration_failed'), { position: "top-center", autoClose: 1500 });
         }
