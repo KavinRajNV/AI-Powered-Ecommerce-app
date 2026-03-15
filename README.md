@@ -39,6 +39,9 @@ https://ecommerce-admin-portal-gamma.vercel.app/
 - Gender detection
 - Personalized recommendations
 - Sales prediction analytics
+- Chatbot (multilingual)
+- Admin AI analytics
+- Admin AI chatbot
 
 ---
 
