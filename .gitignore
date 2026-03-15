@@ -1,3 +1,10 @@
 node_modules
-
 *.env
+.env.example
+
+# Documentation files (not needed in git)
+START_HERE.md
+QUICK_DEPLOY.md
+DEPLOYMENT_GUIDE.md
+PRE_DEPLOYMENT_CHECKLIST.md
+DEPLOYMENT_READY.md

@@ -35,8 +35,6 @@ const updateSessionState = (userId, updates) => {
     }
 };
 
-const initSocket = (server) => {
-
 // Accept allowed origins as parameter
 const initSocket = (server, allowedOrigins = []) => {
     io = new Server(server, {
@@ -245,4 +243,4 @@ const initSocket = (server, allowedOrigins = []) => {
     return io;
 };
 
-export { initSocket, io };
+export { initSocket, io }

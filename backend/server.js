@@ -62,7 +62,6 @@ initCronJobs() // Initialize AI Cron Jobs (Abandoned Cart, etc.)
 
 //Middlewares
 app.use(express.json())
-app.use((cors()))
 
 // API endpoints
 app.use('/api/user', userRouter);
