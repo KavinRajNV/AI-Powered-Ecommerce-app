@@ -8,5 +8,9 @@ export default defineConfig({
     react(),
     tailwindcss(),
   ],
-  server: {port:5173}
+  server: { port: 5173 },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true
+  }
 })
