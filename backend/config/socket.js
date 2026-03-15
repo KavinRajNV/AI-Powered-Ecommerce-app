@@ -35,20 +35,13 @@ const updateSessionState = (userId, updates) => {
     }
 };
 
-// Accept allowed origins as parameter
-const initSocket = (server, allowedOrigins = []) => {
+// Socket.io initialization with CORS
+const initSocket = (server) => {
     io = new Server(server, {
         cors: {
-            origin: function(origin, callback) {
-                // Allow requests with no origin (like Postman, curl)
-                if (!origin) return callback(null, true)
-                if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
-                    return callback(null, true)
-                }
-                return callback(new Error('Not allowed by CORS'))
-            },
+            origin: "*",
             methods: ["GET", "POST"],
-            credentials: true
+            credentials: false
         }
     });
 

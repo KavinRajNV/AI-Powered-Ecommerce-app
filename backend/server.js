@@ -38,23 +38,14 @@ const app = express()
 const port = process.env.PORT || 4000
 const server = http.createServer(app)
 
-// Read allowed origins from environment variable (comma-separated)
-const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean)
-
-// CORS middleware config
+// CORS middleware config - Allow all origins for now (restrict in production if needed)
 app.use(cors({
-    origin: function(origin, callback) {
-        // Allow requests with no origin (like mobile apps, curl, Postman)
-        if (!origin) return callback(null, true)
-        if (ALLOWED_ORIGINS.length === 0 || ALLOWED_ORIGINS.includes(origin)) {
-            return callback(null, true)
-        }
-        return callback(new Error('Not allowed by CORS'))
-    },
-    credentials: true
+    origin: "*",
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+    credentials: false
 }))
 
-initSocket(server, ALLOWED_ORIGINS)
+initSocket(server)
 
 connectDB()
 connectCloudinary()
