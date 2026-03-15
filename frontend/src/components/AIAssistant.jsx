@@ -116,7 +116,6 @@ const AIAssistant = () => {
         const excludeIds = Object.keys(cartItems);
         const data = { userId, sender: 'user', text: input, excludeIds, token: token || null };
         socket.emit("send-message", data);
-        setChatMessages(prev => [...prev, { ...data, timestamp: Date.now() }]);
         setInput('');
         setIsThinking(true);
     };

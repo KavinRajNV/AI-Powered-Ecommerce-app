@@ -92,7 +92,6 @@ const Support = ({ token }) => {
 
         const data = { userId: selectedUserId, sender: 'admin', text: input };
         socket.emit("send-message", data);
-        setMessages(prev => [...prev, { ...data, timestamp: Date.now() }]);
         setInput('');
     };
 

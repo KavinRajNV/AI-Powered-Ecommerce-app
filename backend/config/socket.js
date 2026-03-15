@@ -73,8 +73,17 @@ const initSocket = (server) => {
             session.updatedAt = Date.now();
             await session.save();
 
-            // 3. Emit to admin room
-            io.to("admin-room").emit("receive-message", { userId, ...newMessage });
+
+            // 3. Emit message appropriately
+            if (sender === "admin") {
+                // Send to user only
+                io.to(userId).emit("receive-message", { userId, ...newMessage });
+                // Also update admin room (for other admins)
+                io.to("admin-room").emit("receive-message", { userId, ...newMessage });
+            } else {
+                // User message: update admin room only (AI/user logic handled below)
+                io.to("admin-room").emit("receive-message", { userId, ...newMessage });
+            }
 
             // 4. Handle AI Logic if in AI Mode
             if (session.mode === "ai" && sender === "user") {
