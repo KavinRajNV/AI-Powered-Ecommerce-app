@@ -26,6 +26,7 @@ const AIAssistant = () => {
     const [newsletterLoading, setNewsletterLoading] = useState(false);
 
     const messagesEndRef = useRef(null);
+    const chatModeRef = useRef('ai'); // Track chatMode without dependency array issues
     const userId = user?._id || localStorage.getItem('guest_id') || `guest_${Math.random().toString(36).substr(2, 9)}`;
 
     // Persistent storage for guest ID
@@ -35,10 +36,21 @@ const AIAssistant = () => {
         }
     }, [user, userId]);
 
+    // Keep chatModeRef in sync with chatMode state
+    useEffect(() => {
+        chatModeRef.current = chatMode;
+    }, [chatMode]);
+
     // Handle Contextual Product Queries
     useEffect(() => {
         const handleProductQuery = (e) => {
             const { query, product } = e.detail;
+            
+            // If in human mode, switch to AI mode first (use ref to avoid re-registering listener)
+            if (chatModeRef.current === 'human' && socket) {
+                socket.emit("switch-mode", { userId, mode: 'ai' });
+            }
+            
             const data = { userId, sender: 'user', text: query, type: 'product_context', productContext: product };
             socket?.emit("send-message", data);
             setChatMessages(prev => [...prev, { ...data, timestamp: Date.now() }]);
@@ -47,7 +59,7 @@ const AIAssistant = () => {
         };
         window.addEventListener("ai-product-query", handleProductQuery);
         return () => window.removeEventListener("ai-product-query", handleProductQuery);
-    }, [socket, userId, setIsChatOpen]);
+    }, [socket, userId, setIsChatOpen]); // Removed chatMode - not needed since we use ref
 
     // Handle Style Profile Updates
     useEffect(() => {
@@ -112,6 +124,7 @@ const AIAssistant = () => {
     const handleSend = (e) => {
         e.preventDefault();
         if (!input.trim() || !socket) return;
+        
         const cartItems = user?.cartData || {};
         const excludeIds = Object.keys(cartItems);
         const data = { userId, sender: 'user', text: input, excludeIds, token: token || null };

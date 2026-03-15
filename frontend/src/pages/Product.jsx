@@ -1,5 +1,5 @@
 import React, { useContext, useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { ShopContext } from "../context/ShopContext";
 import { CartContext } from "../context/CartContext";
 import { assets } from "../assets/frontend_assets/assets";
@@ -10,14 +10,14 @@ import { useTranslation } from "react-i18next";
 
 const Product = () => {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const { productId } = useParams();
-  const { currency, backendUrl, openChatbot } = useContext(ShopContext);
+  const { currency, backendUrl, openChatbot, token } = useContext(ShopContext);
   const { addToCart } = useContext(CartContext);
   const [product, setProduct] = useState(null);
   const [selectedImage, setSelectedImage] = useState("");
   const [selectedSize, setSelectedSize] = useState("");
   const [loading, setLoading] = useState(true);
-  const [isExplaining, setIsExplaining] = useState(false);
 
   // Fetch product based on id
   useEffect(() => {
@@ -59,28 +59,46 @@ const Product = () => {
   if (!product) return <div className="min-h-screen flex items-center justify-center"><h1 className="text-4xl font-bold text-red-500">{t('product_not_found')}</h1></div>;
 
   const handleAskAI = () => {
-    // Open chatbot and send product context via custom event
-    const event = new CustomEvent("ai-product-query", {
-      detail: {
-        query: `Tell me about ${product.name}`,
-        product: {
-          id: product._id,
-          name: product.name,
-          description: product.description,
-          price: product.price,
-          sizes: product.sizes,
-          category: product.category,
-          subCategory: product.subCategory,
-          gender: product.gender,
-          style: product.style,
-          images: product.images
-        }
-      }
+    // Build language-specific query
+    const langQueries = {
+      ta: `தயவுசெய்து இந்த பொருளைப் பற்றி விளக்குங்கள்: ${product.name}. விலை: ${currency}${product.price}. விளக்கம்: ${product.description}`,
+      te: `దయచేసి ఈ ఉత్పత్తి గురించి వివరించండి: ${product.name}. ధర: ${currency}${product.price}. వివరణ: ${product.description}`,
+      hi: `कृपया इस उत्पाद के बारे में समझाइए: ${product.name}. कीमत: ${currency}${product.price}. विवरण: ${product.description}`,
+      en: `Please explain this product to me: ${product.name}. Price: ${currency}${product.price}. This is what I know: ${product.description}`
+    };
+
+    const query = langQueries[i18n.language] || langQueries.en;
+    const productData = {
+      id: product._id,
+      name: product.name,
+      price: product.price,
+      description: product.description,
+      images: product.images,
+      sizes: product.sizes,
+      category: product.category,
+      subCategory: product.subCategory
+    };
+
+    // Dispatch custom event to open chatbot with product context
+    const event = new CustomEvent('ai-product-query', {
+      detail: { query, product: productData }
     });
     window.dispatchEvent(event);
   };
 
   const handleAddToCart = () => {
+    // Check if user is logged in
+    if (!token) {
+      // Save current URL for redirect after login
+      localStorage.setItem('redirectAfterLogin', window.location.pathname);
+      toast.info(t('login_required_cart'), {
+        position: "top-center",
+        autoClose: 1500,
+      });
+      navigate("/login");
+      return;
+    }
+
     if (!selectedSize) {
       toast.error(t('select_size'), {
         position: "top-center",
@@ -179,19 +197,12 @@ const Product = () => {
             </button>
             <button
               onClick={handleAskAI}
-              disabled={isExplaining}
               className="flex-1 bg-white border-2 border-rose-600 text-rose-600 py-3 rounded-xl font-medium shadow-sm hover:bg-rose-50 transition flex items-center justify-center gap-2 group"
             >
-              {isExplaining ? (
-                <div className="w-5 h-5 border-2 border-rose-600 border-t-transparent rounded-full animate-spin"></div>
-              ) : (
-                <>
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 group-hover:scale-110 transition-transform" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd" />
-                  </svg>
-                  {t('ask_ai')}
-                </>
-              )}
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 group-hover:scale-110 transition-transform" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M18 10c0 3.866-3.582 7-8 7a8.841 8.841 0 01-4.083-.98L2 17l1.338-3.123C2.493 12.767 2 11.434 2 10c0-3.866 3.582-7 8-7s8 3.134 8 7zM7 9H5v2h2V9zm8 0h-2v2h2V9zM9 9h2v2H9V9z" clipRule="evenodd" />
+              </svg>
+              {t('ask_ai')}
             </button>
           </div>
 

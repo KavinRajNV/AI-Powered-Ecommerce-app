@@ -17,7 +17,9 @@ import Feedback from './pages/Feedback';
 import Policy from './pages/Policy';
 import Delivery from './pages/Delivery';
 import Careers from './pages/Careers';
+import Profile from './pages/Profile';
 import Navbar from './components/Navbar';
+import BackendNotice from './components/BackendNotice';
 import Footer from './components/Footer';
 import SearchBar from './components/SearchBar';
 import { ToastContainer } from "react-toastify";
@@ -31,6 +33,7 @@ const App = () => {
     <div className='px-4 sm:px-[5vw] md:px-[7vw] lg:px-[9vw] min-h-screen overflow-x-hidden'>
 
       <Navbar />
+      <BackendNotice />
       <SearchBar />
 
       <ToastContainer
@@ -52,6 +55,7 @@ const App = () => {
         <Route path='/login' element={<Login />} />
         <Route path='/orders' element={<Orders />} />
         <Route path='/placeorder' element={<PlaceOrder />} />
+        <Route path='/profile' element={<Profile />} />
 
         <Route path='/product/:productId' element={<Product />} />
         <Route path='/personalized' element={<Personalized />} />

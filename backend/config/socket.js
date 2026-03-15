@@ -83,7 +83,9 @@ const initSocket = (server) => {
                 // Also update admin room (for other admins)
                 io.to("admin-room").emit("receive-message", { userId, ...newMessage });
             } else {
-                // User message: update admin room only (AI/user logic handled below)
+                // User message: send back to user for real-time display
+                io.to(userId).emit("receive-message", { userId, ...newMessage });
+                // Also update admin room so admin sees it
                 io.to("admin-room").emit("receive-message", { userId, ...newMessage });
             }
 

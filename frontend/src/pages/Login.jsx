@@ -1,6 +1,6 @@
 // src/pages/Login.jsx
-import React, { useState, useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useState, useContext, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { assets } from "../assets/frontend_assets/assets";
 import { toast } from "react-toastify";
 import { ShopContext } from "../context/ShopContext";
@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 const Login = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const { setToken, backendUrl } = useContext(ShopContext);
   const [isLogin, setIsLogin] = useState(true); // Toggle login/signup
   const [loading, setLoading] = useState(false);
@@ -18,6 +19,14 @@ const Login = () => {
     email: "",
     password: "",
   });
+
+  // Save the page user came from (for redirect after login)
+  useEffect(() => {
+    const from = location.state?.from?.pathname || localStorage.getItem('redirectAfterLogin');
+    if (from && from !== '/login') {
+      localStorage.setItem('redirectAfterLogin', from);
+    }
+  }, [location]);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -69,7 +78,11 @@ const Login = () => {
           }
 
           toast.success(t('logged_in_success'), { position: "top-center", autoClose: 1200 });
-          navigate("/"); // Redirect to home
+          
+          // Redirect to saved URL or home
+          const redirectUrl = localStorage.getItem('redirectAfterLogin');
+          localStorage.removeItem('redirectAfterLogin');
+          navigate(redirectUrl || "/");
         } else {
           toast.error(response.data.message || t('login_failed'), { position: "top-center", autoClose: 1500 });
         }
@@ -106,7 +119,11 @@ const Login = () => {
           }
 
           toast.success(t('account_created_success'), { position: "top-center", autoClose: 1200 });
-          navigate("/"); // Redirect to home
+          
+          // Redirect to saved URL or home
+          const redirectUrl = localStorage.getItem('redirectAfterLogin');
+          localStorage.removeItem('redirectAfterLogin');
+          navigate(redirectUrl || "/");
         } else {
           toast.error(response.data.message || t('registration_failed'), { position: "top-center", autoClose: 1500 });
         }

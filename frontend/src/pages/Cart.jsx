@@ -259,7 +259,15 @@ const Cart = () => {
             </div>
 
             <button
-              onClick={() => navigate("/placeorder")}
+              onClick={() => {
+                if (!token) {
+                  localStorage.setItem('redirectAfterLogin', '/placeorder');
+                  toast.error(t('login_required'), { position: "top-center", autoClose: 1500 });
+                  navigate("/login");
+                  return;
+                }
+                navigate("/placeorder");
+              }}
               className="w-full mt-6 bg-rose-600 text-white py-3 rounded-xl hover:bg-rose-700 transition shadow-md"
             >
               {t('proceed_checkout')}

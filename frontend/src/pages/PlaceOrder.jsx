@@ -168,47 +168,72 @@ const PlaceOrder = () => {
       }
       // If Razorpay, create order and open payment gateway
       else if (paymentMethod === "razorpay") {
-        // Create Razorpay order
-        const razorpayResponse = await axios.post(
-          backendUrl + '/api/order/razorpay/create',
-          { amount: grandTotal },
-          {
-            headers: { token: token }
-          }
-        );
-
-        if (!razorpayResponse.data.success) {
-          toast.error(razorpayResponse.data.message || t('payment_init_failed'), {
+        const razorpayKeyId = import.meta.env.VITE_RAZORPAY_KEY_ID;
+        
+        // Check if Razorpay key is available
+        if (!razorpayKeyId) {
+          toast.error("Razorpay payment gateway not configured. Please contact support.", {
             position: "top-center",
             autoClose: 1500,
           });
+          console.error("VITE_RAZORPAY_KEY_ID not found in environment variables");
           setLoading(false);
           return;
         }
 
-        const { orderId } = razorpayResponse.data;
-        const razorpayKeyId = import.meta.env.VITE_RAZORPAY_KEY_ID;
+        // Check if Razorpay script is loaded
+        if (typeof window.Razorpay === 'undefined') {
+          toast.error("Payment gateway is loading. Please try again.", {
+            position: "top-center",
+            autoClose: 1500,
+          });
+          console.error("Razorpay script not loaded");
+          setLoading(false);
+          return;
+        }
 
-        // Open Razorpay checkout
-        const options = {
-          key: razorpayKeyId,
-          amount: grandTotal * 100, // Amount in paise
-          currency: "INR",
-          name: "Forever Ecommerce",
-          description: "Order Payment",
-          order_id: orderId,
-          handler: async function (response) {
-            // Payment successful, verify and place order
-            try {
-              const verifyResponse = await axios.post(
-                backendUrl + '/api/order/razorpay',
-                {
-                  items,
-                  amount: grandTotal,
-                  address,
-                  couponCode,
-                  discount,
-                  paymentMethod: "Razorpay",
+        // Create Razorpay order
+        try {
+          const razorpayResponse = await axios.post(
+            backendUrl + '/api/order/razorpay/create',
+            { amount: grandTotal },
+            {
+              headers: { token: token }
+            }
+          );
+
+          if (!razorpayResponse.data.success) {
+            toast.error(razorpayResponse.data.message || t('payment_init_failed'), {
+              position: "top-center",
+              autoClose: 1500,
+            });
+            console.error("Razorpay order creation failed:", razorpayResponse.data);
+            setLoading(false);
+            return;
+          }
+
+          const { orderId } = razorpayResponse.data;
+
+          // Open Razorpay checkout
+          const options = {
+            key: razorpayKeyId,
+            amount: grandTotal * 100, // Amount in paise
+            currency: "INR",
+            name: "Forever Ecommerce",
+            description: "Order Payment",
+            order_id: orderId,
+            handler: async function (response) {
+              // Payment successful, verify and place order
+              try {
+                const verifyResponse = await axios.post(
+                  backendUrl + '/api/order/razorpay',
+                  {
+                    items,
+                    amount: grandTotal,
+                    address,
+                    couponCode,
+                    discount,
+                    paymentMethod: "Razorpay",
                   razorpayOrderId: response.razorpay_order_id,
                   razorpayPaymentId: response.razorpay_payment_id,
                   razorpaySignature: response.razorpay_signature,
@@ -268,6 +293,14 @@ const PlaceOrder = () => {
         const razorpay = new window.Razorpay(options);
         razorpay.open();
         setLoading(false); // Set loading false as payment window is open
+        } catch (error) {
+          console.error("Razorpay error details:", error);
+          toast.error(error.response?.data?.message || error.message || "Payment gateway error", {
+            position: "top-center",
+            autoClose: 1500,
+          });
+          setLoading(false);
+        }
       }
     } catch (error) {
       console.error("Error placing order:", error);
@@ -364,7 +397,7 @@ const PlaceOrder = () => {
       {/* ---------------- CART TOTALS & COUPON ---------------- */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
         <div className="space-y-4">
-          <Title text1={t('have_coupon')} text2="" />
+          <h2 className="text-xl font-bold text-gray-800">{t('have_coupon')}</h2>
           <div className="flex gap-2">
             <input
               type="text"
@@ -426,7 +459,10 @@ const PlaceOrder = () => {
                 onChange={() => setPaymentMethod("razorpay")}
                 className="accent-rose-600"
               />
-              <img src={assets.razorpay_logo} alt="Razorpay" className="w-24" />
+              <div className="flex flex-col">
+                <img src={assets.razorpay_logo} alt="Razorpay" className="w-24" />
+                <span className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mt-1">(Test Mode)</span>
+              </div>
             </label>
             <label className="flex items-center gap-3 cursor-pointer border rounded-lg p-3 hover:border-rose-600 transition">
               <input

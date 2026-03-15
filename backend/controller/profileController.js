@@ -1,14 +1,36 @@
 import profileModel from "../models/profileModel.js";
+import jwt from 'jsonwebtoken';
 
 const addProfile = async (req, res) => {
     try {
+        const token = req.headers.token;
+        let userId = 'guest';
+        
+        // Extract userId from token if authenticated
+        if (token) {
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                userId = decoded.id;
+            } catch (err) {
+                // Token invalid, use guestSessionId from body
+                userId = req.body.userId || 'guest';
+            }
+        } else {
+            // Use guestSessionId from body for guest users
+            userId = req.body.userId;
+        }
+
+        if (!userId) {
+            return res.json({ success: false, message: "User identification failed" });
+        }
+
         const {
-            userId, name, gender, ageGroup, height, weight,
+            name, gender, ageGroup, height, weight,
             bodyType, skinTone, image,
             preferredSize, stylePreference, occasion, budgetRange, profileType
         } = req.body;
 
-        if (!userId || !name || !gender || !ageGroup || !height || !weight || !bodyType || !skinTone || !image) {
+        if (!name || !gender || !ageGroup || !height || !weight || !bodyType || !skinTone || !image) {
             return res.json({ success: false, message: "Missing required profile data" });
         }
 
@@ -31,7 +53,7 @@ const addProfile = async (req, res) => {
         });
 
         await newProfile.save();
-        res.json({ success: true, message: "Profile added successfully!" });
+        res.json({ success: true, message: "Profile added successfully!", profile: newProfile });
 
     } catch (error) {
         console.error("Add Profile Error:", error);
@@ -39,9 +61,26 @@ const addProfile = async (req, res) => {
     }
 };
 
+const getProfiles = async (req, res) => {
+    try {
+        const { userId } = req.params;
+        
+        if (!userId) {
+            return res.json({ success: false, message: "User ID is required", profiles: [] });
+        }
+
+        const profiles = await profileModel.find({ userId }).sort({ createdAt: -1 });
+        res.json({ success: true, profiles });
+
+    } catch (error) {
+        console.error("Get Profiles Error:", error);
+        res.json({ success: false, message: error.message, profiles: [] });
+    }
+};
+
 const listProfiles = async (req, res) => {
     try {
-        const { userId } = req.body; // In a real app, this would come from the token
+        const { userId } = req.body;
         if (!userId) {
             return res.json({ success: false, message: "User ID is required" });
         }
@@ -57,7 +96,30 @@ const listProfiles = async (req, res) => {
 
 const deleteProfile = async (req, res) => {
     try {
+        const token = req.headers.token;
         const { profileId } = req.body;
+        
+        const profile = await profileModel.findById(profileId);
+        if (!profile) {
+            return res.json({ success: false, message: "Profile not found" });
+        }
+        
+        // Verify user is deleting their own profile
+        let userId = 'guest';
+        if (token) {
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                userId = decoded.id;
+            } catch (err) {
+                // Fall back to comparison with guestSessionId
+            }
+        }
+        
+        // For now, allow deletion if userId matches or if guest
+        if (profile.userId !== userId && token) {
+            return res.json({ success: false, message: "Unauthorized to delete this profile" });
+        }
+        
         await profileModel.findByIdAndDelete(profileId);
         res.json({ success: true, message: "Profile deleted" });
     } catch (error) {
@@ -66,4 +128,4 @@ const deleteProfile = async (req, res) => {
     }
 };
 
-export { addProfile, listProfiles, deleteProfile };
+export { addProfile, listProfiles, deleteProfile, getProfiles };

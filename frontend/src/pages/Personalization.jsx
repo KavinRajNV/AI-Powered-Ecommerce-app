@@ -20,6 +20,18 @@ const Personalization = () => {
     const [loadingStep, setLoadingStep] = useState(0);
     const [selectedRecommendation, setSelectedRecommendation] = useState(null);
 
+    // Generate unique guest session ID
+    const [guestSessionId, setGuestSessionId] = useState(() => {
+        if (!token) {
+            const stored = localStorage.getItem('guestPersonalizationId');
+            if (stored) return stored;
+            const generated = `guest_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+            localStorage.setItem('guestPersonalizationId', generated);
+            return generated;
+        }
+        return null;
+    });
+
     // Form States
     const [profileName, setProfileName] = useState('');
     const [profileType, setProfileType] = useState('Me');
@@ -66,13 +78,14 @@ const Personalization = () => {
 
     const fetchProfiles = async () => {
         try {
-            const userId = token ? 'me' : 'guest';
-            const response = await axios.post(`${backendUrl}/api/profile/list`, { userId }, { headers: { token } });
+            const userId = token ? 'me' : guestSessionId;
+            const response = await axios.get(`${backendUrl}/api/profile/${userId}`, { headers: { token } });
             if (response.data.success) {
-                setProfiles(response.data.profiles);
+                setProfiles(response.data.profiles || []);
             }
         } catch (error) {
             console.error("Fetch Profiles Error:", error);
+            setProfiles([]);
         }
     };
 
@@ -134,7 +147,10 @@ const Personalization = () => {
             formData.append('height', height || "170");
             formData.append('weight', weight || "70");
             formData.append('image', image);
-            formData.append('userId', 'me');
+            // Only send guestSessionId if not logged in
+            if (!token && guestSessionId) {
+                formData.append('guestSessionId', guestSessionId);
+            }
 
             // Set a timeout for the analyze call to prevent infinite hanging
             const analysisPromise = axios.post(`${backendUrl}/api/personalization/analyze`, formData, {
@@ -148,7 +164,7 @@ const Personalization = () => {
                 const analysis = response.data.analysis;
 
                 const profilePayload = {
-                    userId: 'me',
+                    userId: token ? 'me' : guestSessionId,
                     name: profileName,
                     profileType,
                     gender,
@@ -217,102 +233,144 @@ const Personalization = () => {
 
             {/* Smart Form */}
             {isFormOpen && (
-                <div className="max-w-4xl mx-auto bg-white p-8 sm:p-12 rounded-[3.5rem] shadow-xl border border-gray-50 animate-fadeInUp mb-20 relative overflow-hidden group">
+                <div className="max-w-4xl mx-auto bg-white p-8 sm:p-12 rounded-[3.5rem] shadow-xl border-4 border-black animate-fadeInUp mb-20 relative overflow-hidden group">
                     <div className='absolute top-0 right-0 p-12 opacity-5 pointer-events-none'>
                         <span className='text-8xl'>🧥</span>
                     </div>
                     <form onSubmit={handleSubmit} className="space-y-10 relative z-10">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-                            {/* Profile Identity */}
-                            <div className='space-y-4'>
-                                <label className='text-[10px] font-black uppercase tracking-[0.2em] text-gray-400'>1. Identity mapping</label>
-                                <div className='flex gap-2 p-1 bg-gray-50 rounded-2xl'>
-                                    {['Me', 'Friend', 'Family'].map(type => (
-                                        <button
-                                            key={type} type="button"
-                                            onClick={() => setProfileType(type)}
-                                            className={`flex-1 py-3 rounded-xl transition-all font-black text-[10px] uppercase tracking-widest ${profileType === type ? 'bg-white text-black shadow-md' : 'text-gray-400 hover:text-gray-600'}`}
-                                        >
-                                            {type}
-                                        </button>
-                                    ))}
-                                </div>
-                                <input
-                                    type="text" required placeholder="Who is this for? (e.g. My Style)"
-                                    value={profileName} onChange={e => setProfileName(e.target.value)}
-                                    className='w-full border-2 border-gray-50 p-4 rounded-2xl outline-none focus:border-black transition font-bold text-sm'
-                                />
+                        {/* Step 1: Profile Identity */}
+                        <div className="space-y-4 pb-6 border-b-2 border-gray-200">
+                            <label className='text-xs font-black uppercase tracking-[0.3em] text-gray-600 flex items-center gap-2'>
+                                <span className='w-8 h-8 bg-black text-white rounded-full flex items-center justify-center text-xs font-black'>1</span>
+                                IDENTITY MAPPING - Who is this profile for?
+                            </label>
+                            <div className='flex gap-2 p-2 bg-gray-100 rounded-2xl border-3 border-gray-300'>
+                                {['Me', 'Friend', 'Family'].map(type => (
+                                    <button
+                                        key={type} type="button"
+                                        onClick={() => setProfileType(type)}
+                                        className={`flex-1 py-3 rounded-lg transition-all font-black text-xs uppercase tracking-widest border-2 ${profileType === type ? 'bg-black text-white border-black shadow-lg' : 'bg-white text-gray-700 border-gray-300 hover:border-black'}`}
+                                    >
+                                        {type}
+                                    </button>
+                                ))}
                             </div>
+                            <input
+                                type="text" required placeholder="Profile Name (e.g., 'My Casual Style', 'Sister Fashion')"
+                                value={profileName} onChange={e => setProfileName(e.target.value)}
+                                className='w-full border-3 border-gray-400 p-4 rounded-xl outline-none focus:border-black focus:shadow-lg transition-all font-bold text-sm placeholder-gray-400'
+                            />
+                        </div>
 
-                            {/* Required Tags */}
-                            <div className='space-y-4'>
-                                <label className='text-[10px] font-black uppercase tracking-[0.2em] text-gray-400'>2. Core Metrics</label>
-                                <div className='grid grid-cols-2 gap-4'>
-                                    <select value={gender} onChange={e => setGender(e.target.value)} className='border-2 border-gray-50 p-4 rounded-2xl outline-none font-bold text-xs uppercase tracking-widest'>
+                        {/* Step 2: Core Metrics */}
+                        <div className="space-y-4 pb-6 border-b-2 border-gray-200">
+                            <label className='text-xs font-black uppercase tracking-[0.3em] text-gray-600 flex items-center gap-2'>
+                                <span className='w-8 h-8 bg-black text-white rounded-full flex items-center justify-center text-xs font-black'>2</span>
+                                CORE METRICS - Basic Information
+                            </label>
+                            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                                <div className='space-y-2'>
+                                    <label className='text-xs font-bold text-gray-600 uppercase tracking-widest'>Gender</label>
+                                    <select value={gender} onChange={e => setGender(e.target.value)} className='w-full border-3 border-gray-400 p-4 rounded-xl outline-none focus:border-black focus:shadow-lg transition-all font-bold text-sm'>
                                         <option value="Male">Male</option>
                                         <option value="Female">Female</option>
                                         <option value="Unisex">Unisex</option>
                                     </select>
-                                    <select value={ageGroup} onChange={e => setAgeGroup(e.target.value)} className='border-2 border-gray-50 p-4 rounded-2xl outline-none font-bold text-xs uppercase tracking-widest'>
+                                </div>
+                                <div className='space-y-2'>
+                                    <label className='text-xs font-bold text-gray-600 uppercase tracking-widest'>Age Group</label>
+                                    <select value={ageGroup} onChange={e => setAgeGroup(e.target.value)} className='w-full border-3 border-gray-400 p-4 rounded-xl outline-none focus:border-black focus:shadow-lg transition-all font-bold text-sm'>
                                         <option value="18-25">18 - 25</option>
                                         <option value="25-40">25 - 40</option>
                                         <option value="40-60">40+</option>
                                     </select>
                                 </div>
+                                <div className='space-y-2'>
+                                    <label className='text-xs font-bold text-gray-600 uppercase tracking-widest'>Height (cm)</label>
+                                    <input type="number" placeholder="170" value={height} onChange={e => setHeight(e.target.value)} className='w-full border-3 border-gray-400 p-4 rounded-xl outline-none focus:border-black focus:shadow-lg transition-all text-sm font-bold' />
+                                </div>
+                                <div className='space-y-2'>
+                                    <label className='text-xs font-bold text-gray-600 uppercase tracking-widest'>Weight (kg)</label>
+                                    <input type="number" placeholder="70" value={weight} onChange={e => setWeight(e.target.value)} className='w-full border-3 border-gray-400 p-4 rounded-xl outline-none focus:border-black focus:shadow-lg transition-all text-sm font-bold' />
+                                </div>
                             </div>
+                        </div>
 
-                            {/* Optional Details */}
-                            <div className='space-y-4'>
-                                <label className='text-[10px] font-black uppercase tracking-[0.2em] text-gray-400'>3. Style DNA (Optional)</label>
-                                <div className='grid grid-cols-2 gap-4'>
-                                    <input type="text" placeholder="Size (e.g. XL)" value={preferredSize} onChange={e => setPreferredSize(e.target.value)} className='border-2 border-gray-50 p-4 rounded-2xl outline-none text-xs font-bold uppercase tracking-widest' />
-                                    <select value={stylePreference} onChange={e => setStylePreference(e.target.value)} className='border-2 border-gray-50 p-4 rounded-2xl outline-none text-[10px] font-black uppercase tracking-widest'>
-                                        <option value="">Style: Any</option>
+                        {/* Step 3: Style Preferences */}
+                        <div className="space-y-4 pb-6 border-b-2 border-gray-200">
+                            <label className='text-xs font-black uppercase tracking-[0.3em] text-gray-600 flex items-center gap-2'>
+                                <span className='w-8 h-8 bg-black text-white rounded-full flex items-center justify-center text-xs font-black'>3</span>
+                                STYLE DNA - Preferences (Optional)
+                            </label>
+                            <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                                <div className='space-y-2'>
+                                    <label className='text-xs font-bold text-gray-600 uppercase tracking-widest'>Preferred Size</label>
+                                    <input type="text" placeholder="XL, M, L, etc." value={preferredSize} onChange={e => setPreferredSize(e.target.value)} className='w-full border-3 border-gray-400 p-4 rounded-xl outline-none focus:border-black focus:shadow-lg transition-all text-sm font-bold' />
+                                </div>
+                                <div className='space-y-2'>
+                                    <label className='text-xs font-bold text-gray-600 uppercase tracking-widest'>Style Vibe</label>
+                                    <select value={stylePreference} onChange={e => setStylePreference(e.target.value)} className='w-full border-3 border-gray-400 p-4 rounded-xl outline-none focus:border-black focus:shadow-lg transition-all text-sm font-bold'>
+                                        <option value="">Select Style...</option>
                                         <option value="Casual">Casual</option>
                                         <option value="Formal">Formal</option>
                                         <option value="Streetwear">Streetwear</option>
                                         <option value="Ethnic">Ethnic</option>
                                     </select>
-                                    <select value={occasion} onChange={e => setOccasion(e.target.value)} className='border-2 border-gray-50 p-4 rounded-2xl outline-none text-[10px] font-black uppercase tracking-widest'>
-                                        <option value="">Occasion: Any</option>
+                                </div>
+                                <div className='space-y-2'>
+                                    <label className='text-xs font-bold text-gray-600 uppercase tracking-widest'>Occasion</label>
+                                    <select value={occasion} onChange={e => setOccasion(e.target.value)} className='w-full border-3 border-gray-400 p-4 rounded-xl outline-none focus:border-black focus:shadow-lg transition-all text-sm font-bold'>
+                                        <option value="">Select Occasion...</option>
                                         <option value="Office">Office</option>
                                         <option value="Party">Party</option>
                                         <option value="Daily">Daily Wear</option>
                                     </select>
-                                    <select value={budgetRange} onChange={e => setBudgetRange(e.target.value)} className='border-2 border-gray-50 p-4 rounded-2xl outline-none text-[10px] font-black uppercase tracking-widest'>
-                                        <option value="">Budget: Any</option>
+                                </div>
+                                <div className='space-y-2'>
+                                    <label className='text-xs font-bold text-gray-600 uppercase tracking-widest'>Budget Range</label>
+                                    <select value={budgetRange} onChange={e => setBudgetRange(e.target.value)} className='w-full border-3 border-gray-400 p-4 rounded-xl outline-none focus:border-black focus:shadow-lg transition-all text-sm font-bold'>
+                                        <option value="">Select Budget...</option>
                                         <option value="0-1000">Under ₹1000</option>
                                         <option value="1000-3000">₹1000 - ₹3000</option>
-                                        <option value="3000-10000">Premium</option>
+                                        <option value="3000-10000">Premium (₹3000+)</option>
                                     </select>
                                 </div>
                             </div>
+                        </div>
 
-                            {/* Image Upload */}
-                            <div className='space-y-4'>
-                                <label className='text-[10px] font-black uppercase tracking-[0.2em] text-gray-400'>4. Visual Analysis</label>
-                                <div
-                                    onClick={() => fileInputRef.current.click()}
-                                    className='border-4 border-dashed border-gray-50 rounded-[2rem] h-44 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 transition relative overflow-hidden'
-                                >
-                                    {imagePreview ? (
+                        {/* Step 4: Photo Upload */}
+                        <div className="space-y-4 pb-6">
+                            <label className='text-xs font-black uppercase tracking-[0.3em] text-gray-600 flex items-center gap-2'>
+                                <span className='w-8 h-8 bg-black text-white rounded-full flex items-center justify-center text-xs font-black'>4</span>
+                                VISUAL ANALYSIS - Upload Clear Photo
+                            </label>
+                            <div
+                                onClick={() => fileInputRef.current.click()}
+                                className='border-4 border-dashed border-gray-400 rounded-2xl h-56 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-50 hover:border-black transition-all relative overflow-hidden bg-gray-50'
+                            >
+                                {imagePreview ? (
+                                    <>
                                         <img src={imagePreview} className='w-full h-full object-cover' alt="" />
-                                    ) : (
-                                        <div className='text-center'>
-                                            <span className='text-3xl mb-2 block'>📸</span>
-                                            <p className='text-[10px] font-black text-gray-300 uppercase tracking-widest'>Upload Photo</p>
+                                        <div className='absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity'>
+                                            <span className='bg-white px-6 py-3 rounded-lg font-bold text-sm'>Change Photo</span>
                                         </div>
-                                    )}
-                                    <input type="file" ref={fileInputRef} hidden onChange={handleImageChange} accept="image/*" />
-                                </div>
+                                    </>
+                                ) : (
+                                    <div className='text-center'>
+                                        <span className='text-5xl mb-3 block'>📸</span>
+                                        <p className='text-sm font-black text-gray-700 uppercase tracking-widest'>Click to Upload Photo</p>
+                                        <p className='text-xs text-gray-500 mt-2'>Clear face shots work best for accuracy</p>
+                                    </div>
+                                )}
+                                <input type="file" ref={fileInputRef} hidden onChange={handleImageChange} accept="image/*" />
                             </div>
                         </div>
 
                         <button
                             type="submit" disabled={isLoading}
-                            className='w-full bg-black text-white py-6 rounded-[2rem] font-black text-xs uppercase tracking-[0.3em] hover:scale-[1.01] active:scale-95 transition-all shadow-2xl shadow-black/20 disabled:bg-gray-400'
+                            className='w-full bg-black text-white py-6 rounded-2xl font-black text-sm uppercase tracking-[0.3em] hover:scale-[1.01] active:scale-95 transition-all shadow-2xl shadow-black/20 disabled:bg-gray-400 border-3 border-black'
                         >
-                            {isLoading ? "Consulting AI Stylist..." : "Generate Intelligent Recommendations"}
+                            {isLoading ? "Consulting AI Stylist..." : "✨ Generate Intelligent Recommendations"}
                         </button>
                     </form>
                 </div>

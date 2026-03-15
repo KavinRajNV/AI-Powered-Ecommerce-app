@@ -168,7 +168,7 @@ const Collection = () => {
           {/* Color & Fabric Group */}
           <div className='border-b border-gray-100 py-4'>
             <div onClick={() => toggleGroup('attributes')} className='flex justify-between items-center cursor-pointer group'>
-              <p className='text-xs font-bold uppercase tracking-widest text-gray-800 group-hover:text-black transition-colors'>Attributes</p>
+              <p className='text-xs font-bold uppercase tracking-widest text-gray-800 group-hover:text-black transition-colors'>{t('attributes')}</p>
               <span className={`text-lg leading-none transition-transform duration-300 ${openGroups.attributes ? 'rotate-45' : ''}`}>+</span>
             </div>
             {openGroups.attributes && (
@@ -196,7 +196,7 @@ const Collection = () => {
                         onClick={() => toggleFilter('fabric', item)}
                         className={`px-2 py-1.5 text-[11px] text-left border rounded transition-all ${filters.fabric.includes(item) ? 'bg-black text-white border-black' : 'bg-white text-gray-500 border-gray-100 hover:border-gray-300'}`}
                       >
-                        {item}
+                        {t(item.toLowerCase()) || item}
                       </button>
                     ))}
                   </div>
@@ -208,7 +208,7 @@ const Collection = () => {
           {/* Vibe Group */}
           <div className='border-b border-gray-100 py-4'>
             <div onClick={() => toggleGroup('vibe')} className='flex justify-between items-center cursor-pointer group'>
-              <p className='text-xs font-bold uppercase tracking-widest text-gray-800 group-hover:text-black transition-colors'>The Vibe</p>
+              <p className='text-xs font-bold uppercase tracking-widest text-gray-800 group-hover:text-black transition-colors'>{t('the_vibe')}</p>
               <span className={`text-lg leading-none transition-transform duration-300 ${openGroups.vibe ? 'rotate-45' : ''}`}>+</span>
             </div>
             {openGroups.vibe && (
@@ -220,7 +220,7 @@ const Collection = () => {
                       onClick={() => toggleFilter('style', item)}
                       className={`px-3 py-1 text-[11px] border-b-2 transition-all ${filters.style.includes(item) ? 'border-black text-black font-bold' : 'border-transparent text-gray-400 hover:text-gray-600'}`}
                     >
-                      {item}
+                      {t(item.toLowerCase()) || item}
                     </button>
                   ))}
                 </div>
@@ -229,7 +229,7 @@ const Collection = () => {
                   <div className='flex flex-col gap-2 text-[11px]'>
                     {['Office', 'Party', 'Gym', 'Daily'].map(item => (
                       <label key={item} className='flex gap-2 items-center cursor-pointer hover:font-bold transition-all'>
-                        <input type="checkbox" className='accent-black' checked={filters.occasion.includes(item)} onChange={() => toggleFilter('occasion', item)} /> {item}
+                        <input type="checkbox" className='accent-black' checked={filters.occasion.includes(item)} onChange={() => toggleFilter('occasion', item)} /> {t(item.toLowerCase()) || item}
                       </label>
                     ))}
                   </div>
@@ -243,7 +243,7 @@ const Collection = () => {
             className='mt-6 text-[10px] uppercase font-bold text-rose-500 hover:text-rose-700 tracking-widest flex items-center gap-2 transition-colors'
           >
             <span className='w-4 h-px bg-rose-200'></span>
-            Reset All
+            {t('reset_all')}
           </button>
 
         </div>

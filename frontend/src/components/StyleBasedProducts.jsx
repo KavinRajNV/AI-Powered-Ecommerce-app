@@ -49,9 +49,9 @@ const StyleBasedProducts = () => {
     return (
         <div className='my-10 px-4 sm:px-8 lg:px-16 animate-fadeIn'>
             <div className='text-center py-8'>
-                <Title text1={t('PICKS')} text2={t('FOR YOU')} />
+                <Title text1={t('picks')} text2={t('for_you')} />
                 <p className='w-3/4 mx-auto text-xs sm:text-sm md:text-base text-gray-500 mt-2 font-medium italic'>
-                    ✨ {t('Specially curated pieces based on your unique AI style profile.')}
+                    ✨ {t('picks_for_you')}
                 </p>
             </div>
 

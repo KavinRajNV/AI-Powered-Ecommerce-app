@@ -8,8 +8,11 @@ import fs from 'fs';
  */
 export const analyzeProfile = async (req, res) => {
     try {
-        const { profileName, height, weight, userId } = req.body;
+        const { profileName, height, weight, guestSessionId } = req.body;
         const imageFile = req.file;
+
+        // Determine userId: use auth token userId if available, otherwise use guest session
+        const userId = req.body.userId || guestSessionId || `guest_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
         if (!imageFile) {
             return res.json({ success: false, message: "No image uploaded" });
@@ -54,9 +57,9 @@ export const analyzeProfile = async (req, res) => {
             folder: 'personalization'
         });
 
-        // 5. Save to Database
+        // 5. Save to Database with userId for privacy
         const analysisData = {
-            userId: userId || 'guest',
+            userId: userId,
             profileName,
             imageUrl: uploadResult.secure_url,
             gender: mlResult.analysis.gender,
@@ -74,7 +77,7 @@ export const analyzeProfile = async (req, res) => {
         // Cleanup local file
         if (fs.existsSync(imageFile.path)) fs.unlinkSync(imageFile.path);
 
-        res.json({ success: true, analysis: analysisData });
+        res.json({ success: true, analysis: analysisData, guestSessionId: userId });
 
     } catch (error) {
         console.error("Personalization Error:", error);
@@ -87,8 +90,18 @@ export const analyzeProfile = async (req, res) => {
  */
 export const listProfiles = async (req, res) => {
     try {
+        // Get userId from auth middleware or as route parameter
         const { userId } = req.params;
-        const profiles = await personalizationModel.find({ userId: userId || 'guest' }).sort({ createdAt: -1 });
+        const authUserId = req.body.userId;
+        
+        // Use auth userId if available, otherwise use the userId from params (for guests)
+        const queryUserId = authUserId || userId;
+
+        if (!queryUserId) {
+            return res.json({ success: false, message: "User ID is required" });
+        }
+
+        const profiles = await personalizationModel.find({ userId: queryUserId }).sort({ createdAt: -1 });
         res.json({ success: true, profiles });
     } catch (error) {
         console.error("List Profiles Error:", error);

@@ -27,9 +27,9 @@ const RelatedProducts = ({ category, subCategory, currentProductId }) => {
     <div className="my-12 px-4 sm:px-8 lg:px-16">
       {/* Header */}
       <div className="text-center py-6">
-        <Title text1={t('RELATED')} text2={t('PRODUCTS')} />
+        <Title text1={t('related')} text2={t('products')} />
         <p className="w-3/4 mx-auto text-xs sm:text-sm md:text-base text-gray-600 mt-2">
-          {t('Here are some related products based on your interests')}
+          {t('related_products_desc')}
         </p>
       </div>
 

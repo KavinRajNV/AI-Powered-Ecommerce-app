@@ -27,9 +27,9 @@ const RecommendedProducts = () => {
     return (
         <div className='my-10 px-4 sm:px-8 lg:px-16'>
             <div className='text-center py-8'>
-                <Title text1={t('RECOMMENDED')} text2={t('FOR YOU')} />
+                <Title text1={t('recommended')} text2={t('for_you')} />
                 <p className='w-3/4 mx-auto text-xs sm:text-sm md:text-base text-gray-600 mt-2'>
-                    {t('Here is your personalized recommendations')}
+                    {t('recommended_for_you')}
                 </p>
             </div>
 

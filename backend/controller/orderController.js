@@ -55,11 +55,17 @@ const createRazorpayOrder = async (req, res) => {
     try {
         const { amount } = req.body;
 
+        console.log("Creating Razorpay order for amount:", amount);
+
         if (!amount || amount <= 0) {
             return res.json({ success: false, message: "Invalid amount" });
         }
 
         if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+            console.log("Razorpay credentials missing:", {
+                keyId: process.env.RAZORPAY_KEY_ID ? "present" : "missing",
+                keySecret: process.env.RAZORPAY_KEY_SECRET ? "present" : "missing"
+            });
             return res.json({ success: false, message: "Razorpay credentials not configured" });
         }
 
@@ -74,7 +80,11 @@ const createRazorpayOrder = async (req, res) => {
             receipt: `receipt_${Date.now()}`,
         };
 
+        console.log("Razorpay options:", options);
+
         const order = await razorpay.orders.create(options);
+
+        console.log("Razorpay order created:", order.id);
 
         res.json({
             success: true,
@@ -83,8 +93,8 @@ const createRazorpayOrder = async (req, res) => {
             currency: order.currency,
         });
     } catch (error) {
-        console.log(error);
-        res.json({ success: false, message: "Failed to create Razorpay order" });
+        console.error("Razorpay order creation error:", error.message, error);
+        res.json({ success: false, message: `Failed to create Razorpay order: ${error.message}` });
     }
 }
 
@@ -99,7 +109,13 @@ const placeOrderRazorpay = async (req, res) => {
 
         // Verify payment signature
         if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) {
+            console.log("Razorpay credentials missing");
             return res.json({ success: false, message: "Razorpay credentials not configured" });
+        }
+
+        if (!razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
+            console.log("Missing payment details:", { razorpayOrderId, razorpayPaymentId, razorpaySignature: razorpaySignature ? "present" : "missing" });
+            return res.json({ success: false, message: "Invalid payment response" });
         }
 
         const generatedSignature = crypto
@@ -107,7 +123,14 @@ const placeOrderRazorpay = async (req, res) => {
             .update(`${razorpayOrderId}|${razorpayPaymentId}`)
             .digest('hex');
 
+        console.log("Signature verification:", {
+            expected: generatedSignature,
+            received: razorpaySignature,
+            match: generatedSignature === razorpaySignature
+        });
+
         if (generatedSignature !== razorpaySignature) {
+            console.log("Payment signature verification failed");
             return res.json({ success: false, message: "Payment verification failed" });
         }
 
@@ -131,10 +154,11 @@ const placeOrderRazorpay = async (req, res) => {
         await newOrder.save();
         await userModel.findByIdAndUpdate(userId, { cartData: {} });
 
+        console.log("Order created successfully:", newOrder._id);
         res.json({ success: true, message: "Order placed successfully", order: newOrder });
     } catch (error) {
-        console.log(error);
-        res.json({ success: false, message: "Something went wrong" });
+        console.log("Razorpay order error:", error);
+        res.json({ success: false, message: error.message || "Something went wrong" });
     }
 }
 

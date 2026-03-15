@@ -2,32 +2,39 @@ import React, { useContext, useState } from 'react';
 import { ShopContext } from '../context/ShopContext';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import axios from 'axios';
 
 const ProductItem = ({ id, image, name, price, sizes, description }) => {
-  const { currency, openChatbot, backendUrl } = useContext(ShopContext);
-  const { t, i18n } = useTranslation();
+  const { currency, backendUrl } = useContext(ShopContext);
+  const { i18n } = useTranslation();
   const [isExplaining, setIsExplaining] = useState(false);
 
-  const handleAskAI = async (e) => {
+  const handleAskAI = (e) => {
     e.preventDefault();
     e.stopPropagation();
 
-    setIsExplaining(true);
-    try {
-      const response = await axios.post(`${backendUrl}/api/ai/product-explain`, {
-        product: { name, price, sizes, description },
-        language: i18n.language
-      });
+    // Build language-specific query
+    const langQueries = {
+      ta: `தயவுசெய்து இந்த பொருளைப் பற்றி விளக்குங்கள்: ${name}. விலை: ${currency}${price}.`,
+      te: `దయచేసి ఈ ఉత్పత్తి గురించి వివరించండి: ${name}. ధర: ${currency}${price}.`,
+      hi: `कृपया इस उत्पाद के बारे में समझाइए: ${name}. कीमत: ${currency}${price}.`,
+      en: `Please explain this product to me: ${name}. Price: ${currency}${price}. Description: ${description}`
+    };
 
-      if (response.data.success) {
-        openChatbot(response.data.message, { id, name });
-      }
-    } catch (error) {
-      console.error("AI Explain Error:", error);
-    } finally {
-      setIsExplaining(false);
-    }
+    const query = langQueries[i18n.language] || langQueries.en;
+    const productData = {
+      id,
+      name,
+      price,
+      description,
+      images: image,
+      sizes,
+    };
+
+    // Dispatch custom event to open chatbot with product context
+    const event = new CustomEvent('ai-product-query', {
+      detail: { query, product: productData }
+    });
+    window.dispatchEvent(event);
   };
 
   return (
@@ -53,8 +60,8 @@ const ProductItem = ({ id, image, name, price, sizes, description }) => {
           <button
             onClick={handleAskAI}
             disabled={isExplaining}
-            className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm p-2 rounded-full shadow-lg hover:bg-rose-600 hover:text-white transition-all transform hover:scale-110 z-10 border border-rose-100"
-            title={t('ask_ai')}
+            className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-sm p-2.5 rounded-full shadow-lg hover:bg-rose-600 hover:text-white transition-all transform hover:scale-110 z-10 border-2 border-rose-100 hover:border-rose-600"
+            title="Ask AI about this product"
           >
             {isExplaining ? (
               <div className="w-5 h-5 border-2 border-rose-500 border-t-transparent rounded-full animate-spin"></div>

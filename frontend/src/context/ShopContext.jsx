@@ -147,7 +147,7 @@ const ShopContextProvider = (props) => {
       if (initialMessage) {
         setChatMessages(prev => [
           ...prev,
-          { role: 'assistant', type: 'text', message: initialMessage, isExplanation: true, context }
+          { sender: 'assistant', type: 'text', message: initialMessage, text: initialMessage, isExplanation: true, context, timestamp: Date.now() }
         ]);
       }
       setIsChatOpen(true);

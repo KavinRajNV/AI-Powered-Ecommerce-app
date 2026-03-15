@@ -26,9 +26,9 @@ const TrendingProducts = () => {
     return (
         <div className='my-10 px-4 sm:px-8 lg:px-16'>
             <div className='text-center py-8'>
-                <Title text1={t('TRENDING')} text2={t('NOW')} />
+                <Title text1={t('trending')} text2={t('now')} />
                 <p className='w-3/4 mx-auto text-xs sm:text-sm md:text-base text-gray-600 mt-2'>
-                    {t('Here are some trending products in our store')}
+                    {t('trending_now')}
                 </p>
             </div>
 
